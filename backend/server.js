@@ -1,0 +1,475 @@
+// backend/server.js
+const express = require('express');
+const cors = require('cors');
+const supabase = require('./supabase');
+require('dotenv').config();
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// ========== AUTHENTICATION MIDDLEWARE ==========
+
+const verifyToken = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) {
+      return res.status(401).json({ error: 'No token provided' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    const { data: { user }, error } = await supabase.auth.getUser(token);
+
+    if (error || !user) {
+      return res.status(401).json({ error: 'Invalid token' });
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    console.error('Token verification error:', error);
+    res.status(401).json({ error: 'Unauthorized' });
+  }
+};
+
+// ========== AUTHENTICATION ROUTES ==========
+
+// Test route (public)
+app.get('/api/test', (req, res) => {
+  res.json({ message: 'SmartShelf API is running!' });
+});
+
+// SIGN UP ROUTE
+app.post('/api/auth/signup', async (req, res) => {
+  console.log('📝 Signup request received:', req.body);
+  
+  try {
+    const { email, password, full_name, role } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password required' });
+    }
+
+    // Create user in Supabase Auth
+    const { data, error } = await supabase.auth.admin.createUser({
+      email: email,
+      password: password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: full_name || email.split('@')[0],
+        role: role || 'staff'
+      }
+    });
+
+    if (error) {
+      console.error('Supabase create user error:', error);
+      return res.status(400).json({ error: error.message });
+    }
+
+    console.log('✅ User created:', data.user.id);
+    
+    res.json({ 
+      success: true, 
+      message: 'User created successfully',
+      user: data.user
+    });
+
+  } catch (error) {
+    console.error('Signup error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// LOGIN ROUTE
+app.post('/api/auth/login', async (req, res) => {
+  console.log('🔐 Login request received:', req.body.email);
+  
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password required' });
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) {
+      console.error('Login error:', error);
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    // Get user profile
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', data.user.id)
+      .single();
+
+    console.log('✅ User logged in:', data.user.email);
+    
+    res.json({ 
+      success: true, 
+      session: data.session,
+      user: data.user,
+      profile: profile
+    });
+
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// LOGOUT ROUTE
+app.post('/api/auth/logout', async (req, res) => {
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    res.json({ success: true, message: 'Logged out successfully' });
+  } catch (error) {
+    console.error('Logout error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET CURRENT USER
+app.get('/api/auth/me', verifyToken, async (req, res) => {
+  try {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', req.user.id)
+      .single();
+
+    res.json({ 
+      user: req.user,
+      profile: profile
+    });
+  } catch (error) {
+    console.error('Get user error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========== PROTECTED ROUTES ==========
+
+// GET all products
+app.get('/api/products', verifyToken, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .order('zone_id');
+    
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    console.error('Error fetching products:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET stats
+app.get('/api/stats', verifyToken, async (req, res) => {
+  try {
+    const { data: products, error: productsError } = await supabase
+      .from('products')
+      .select('*');
+    
+    if (productsError) throw productsError;
+    
+    const lowStock = products.filter(p => p.current_stock <= p.threshold).length;
+    
+    const today = new Date().toISOString().split('T')[0];
+    const { data: events, error: eventsError } = await supabase
+      .from('inventory_events')
+      .select('*')
+      .gte('timestamp', today);
+    
+    if (eventsError) throw eventsError;
+    
+    const { data: alerts, error: alertsError } = await supabase
+      .from('alerts')
+      .select('*')
+      .eq('status', 'active');
+    
+    if (alertsError) throw alertsError;
+    
+    res.json({
+      total_products: products.length,
+      low_stock_count: lowStock,
+      today_events: events.length,
+      active_alerts: alerts.length,
+      total_stock: products.reduce((sum, p) => sum + p.current_stock, 0)
+    });
+  } catch (error) {
+    console.error('Error fetching stats:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET events
+app.get('/api/events', verifyToken, async (req, res) => {
+  try {
+    const limit = req.query.limit || 50;
+    
+    const { data, error } = await supabase
+      .from('inventory_events')
+      .select(`
+        *,
+        products:product_id (name)
+      `)
+      .order('timestamp', { ascending: false })
+      .limit(limit);
+    
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    console.error('Error fetching events:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET alerts
+app.get('/api/alerts', verifyToken, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('alerts')
+      .select(`
+        *,
+        products:product_id (
+          name,
+          current_stock,
+          threshold,
+          zone_id
+        )
+      `)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    console.error('Error fetching alerts:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET zones
+app.get('/api/zones', verifyToken, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('products')
+      .select('zone_id, name, current_stock, threshold, zone_x, zone_y, zone_width, zone_height')
+      .order('zone_id');
+    
+    if (error) throw error;
+    
+    const zones = data.map(p => ({
+      id: p.zone_id,
+      name: p.name,
+      stock: p.current_stock,
+      threshold: p.threshold,
+      position: {
+        x: p.zone_x,
+        y: p.zone_y,
+        width: p.zone_width,
+        height: p.zone_height
+      }
+    }));
+    
+    res.json(zones);
+  } catch (error) {
+    console.error('Error fetching zones:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// RESTOCK product
+app.post('/api/products/:id/restock', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { quantity } = req.body;
+
+    if (!quantity || quantity <= 0) {
+      return res.status(400).json({ error: 'Invalid quantity' });
+    }
+
+    const { data: product, error: fetchError } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (fetchError) throw fetchError;
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+
+    const newStock = product.current_stock + quantity;
+
+    await supabase
+      .from('products')
+      .update({ current_stock: newStock })
+      .eq('id', id);
+
+    await supabase.from('inventory_events').insert({
+      product_id: parseInt(id),
+      zone_id: product.zone_id,
+      event_type: 'restock',
+      stock_before: product.current_stock,
+      stock_after: newStock,
+      details: `Restocked ${quantity} units`
+    });
+
+    await supabase
+      .from('alerts')
+      .update({ status: 'resolved', resolved_at: new Date() })
+      .eq('product_id', id)
+      .eq('status', 'active');
+
+    res.json({ 
+      success: true, 
+      new_stock: newStock,
+      message: `Restocked ${quantity} units`
+    });
+
+  } catch (error) {
+    console.error('Restock error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// UPDATE product stock
+app.put('/api/products/:id/stock', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { current_stock } = req.body;
+
+    if (current_stock === undefined || current_stock < 0) {
+      return res.status(400).json({ error: 'Invalid stock value' });
+    }
+
+    const { data: product, error: fetchError } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (fetchError) throw fetchError;
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+
+    const oldStock = product.current_stock;
+
+    await supabase
+      .from('products')
+      .update({ current_stock: current_stock })
+      .eq('id', id);
+
+    await supabase.from('inventory_events').insert({
+      product_id: parseInt(id),
+      zone_id: product.zone_id,
+      event_type: 'manual_edit',
+      stock_before: oldStock,
+      stock_after: current_stock,
+      details: `Manual stock correction`
+    });
+
+    if (current_stock > product.threshold) {
+      await supabase
+        .from('alerts')
+        .update({ status: 'resolved', resolved_at: new Date() })
+        .eq('product_id', id)
+        .eq('status', 'active');
+    }
+
+    res.json({ success: true, new_stock: current_stock });
+
+  } catch (error) {
+    console.error('Stock update error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// UPDATE product threshold
+app.patch('/api/products/:id/threshold', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { threshold } = req.body;
+
+    if (!threshold || threshold < 1) {
+      return res.status(400).json({ error: 'Threshold must be at least 1' });
+    }
+
+    const { data: product, error: fetchError } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (fetchError) throw fetchError;
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+
+    await supabase
+      .from('products')
+      .update({ threshold: threshold })
+      .eq('id', id);
+
+    res.json({ success: true, threshold: threshold });
+
+  } catch (error) {
+    console.error('Error updating threshold:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// RESOLVE alert
+app.patch('/api/alerts/:id/resolve', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    await supabase
+      .from('alerts')
+      .update({ status: 'resolved', resolved_at: new Date() })
+      .eq('id', id);
+
+    res.json({ success: true, message: 'Alert resolved' });
+
+  } catch (error) {
+    console.error('Resolve alert error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========== ERROR HANDLING ==========
+app.use((err, req, res, next) => {
+  console.error('Unhandled error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'Route not found' });
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log('='.repeat(50));
+  console.log(`🚀 SmartShelf API running on http://localhost:${PORT}`);
+  console.log('='.repeat(50));
+  console.log(`📋 Available endpoints:`);
+  console.log(`   POST /api/auth/signup (public)`);
+  console.log(`   POST /api/auth/login (public)`);
+  console.log(`   GET  /api/auth/me (protected)`);
+  console.log(`   POST /api/auth/logout (public)`);
+  console.log(`   GET  /api/test (public)`);
+  console.log(`   GET  /api/products (protected)`);
+  console.log(`   GET  /api/stats (protected)`);
+  console.log(`   GET  /api/events (protected)`);
+  console.log(`   GET  /api/alerts (protected)`);
+  console.log(`   GET  /api/zones (protected)`);
+  console.log('='.repeat(50));
+});

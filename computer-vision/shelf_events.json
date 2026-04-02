@@ -1,0 +1,202 @@
+[
+  {
+    "timestamp": "2026-02-24 22:25:50",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 7,
+    "details": "Motion: 2.4%"
+  },
+  {
+    "timestamp": "2026-02-24 22:25:56",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "REMOVE",
+    "stock_after": 4,
+    "details": "Motion: 3.7%"
+  },
+  {
+    "timestamp": "2026-03-04 22:26:13",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 7,
+    "details": "Motion: 22.3%"
+  },
+  {
+    "timestamp": "2026-03-04 22:26:20",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "REMOVE",
+    "stock_after": 4,
+    "details": "Motion: 18.0%"
+  },
+  {
+    "timestamp": "2026-03-04 22:26:24",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 6,
+    "details": "Motion: 90.8%"
+  },
+  {
+    "timestamp": "2026-03-04 22:26:45",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 5,
+    "details": "Motion: 22.4%"
+  },
+  {
+    "timestamp": "2026-03-04 22:26:46",
+    "zone_id": 1,
+    "zone_name": "Coca-Cola",
+    "event_type": "REMOVE",
+    "stock_after": 9,
+    "details": "Motion: 21.5%"
+  },
+  {
+    "timestamp": "2026-03-04 22:30:55",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 4,
+    "details": "Motion: 0.0%"
+  },
+  {
+    "timestamp": "2026-03-04 22:32:59",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "REMOVE",
+    "stock_after": 3,
+    "details": "Motion: 38.7%"
+  },
+  {
+    "timestamp": "2026-03-04 22:32:59",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "LOW_STOCK_ALERT",
+    "stock_after": 3,
+    "details": "Stock: 3"
+  },
+  {
+    "timestamp": "2026-03-04 22:51:33",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 7,
+    "details": "Motion: 19.4%"
+  },
+  {
+    "timestamp": "2026-03-04 22:51:45",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 6,
+    "details": "Motion: 9.6%"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:02",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "REMOVE",
+    "stock_after": 4,
+    "details": "Motion: 0.0%"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:04",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 7,
+    "details": "Motion: 1.9%"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:10",
+    "zone_id": 1,
+    "zone_name": "Coca-Cola",
+    "event_type": "REMOVE",
+    "stock_after": 9,
+    "details": "Motion: 12.3%"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:19",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 6,
+    "details": "Motion: 5.6%"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:52",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "REMOVE",
+    "stock_after": 3,
+    "details": "Motion: 24.8%"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:52",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "LOW_STOCK_ALERT",
+    "stock_after": 3,
+    "details": "Stock: 3"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:56",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "REMOVE",
+    "stock_after": 2,
+    "details": "Motion: 0.0%"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:56",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "LOW_STOCK_ALERT",
+    "stock_after": 2,
+    "details": "Stock: 2"
+  },
+  {
+    "timestamp": "2026-03-04 22:53:58",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 5,
+    "details": "Motion: 5.0%"
+  },
+  {
+    "timestamp": "2026-03-04 22:54:04",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 4,
+    "details": "Motion: 12.0%"
+  },
+  {
+    "timestamp": "2026-03-04 22:54:12",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "REMOVE",
+    "stock_after": 3,
+    "details": "Motion: 5.0%"
+  },
+  {
+    "timestamp": "2026-03-04 22:54:12",
+    "zone_id": 2,
+    "zone_name": "Sprite",
+    "event_type": "LOW_STOCK_ALERT",
+    "stock_after": 3,
+    "details": "Stock: 3"
+  },
+  {
+    "timestamp": "2026-03-04 23:17:21",
+    "zone_id": 3,
+    "zone_name": "Pepsi",
+    "event_type": "REMOVE",
+    "stock_after": 4,
+    "details": "Motion: 0.0%"
+  }
+]
