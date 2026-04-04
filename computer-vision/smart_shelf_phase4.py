@@ -19,9 +19,6 @@ class SmartShelf:
         self.backSub = cv2.createBackgroundSubtractorMOG2()
         self.db = SupabaseClient()
 
-        # ── FIX 1: Wider gap between rows ────────────────────────────────────
-        # Old: top y=30-210, bottom y=230-410  →  gap = 20px (too small)
-        # New: top y=30-200, bottom y=260-440  →  gap = 60px (safe buffer)
         self.zones = [
             # TOP ROW (y: 30 → 200, height 170)
             {"id": 1, "name": "Coca-Cola", "code": "COL", "x": 10,  "y": 30, "w": 180, "h": 170,
@@ -31,7 +28,7 @@ class SmartShelf:
             {"id": 3, "name": "Milo",      "code": "MIL", "x": 410, "y": 30, "w": 180, "h": 170,
              "stock": 5,  "threshold": 3, "db_id": 3, "row": "top"},
 
-            # BOTTOM ROW (y: 260 → 440, height 170)  ← pushed down by 30px
+            # BOTTOM ROW (y: 260 → 440, height 170)
             {"id": 4, "name": "Twisties",  "code": "TWI", "x": 10,  "y": 260, "w": 180, "h": 170,
              "stock": 7,  "threshold": 2, "db_id": 7, "row": "bottom"},
             {"id": 5, "name": "Mamee",     "code": "MAM", "x": 210, "y": 260, "w": 180, "h": 170,
@@ -45,43 +42,64 @@ class SmartShelf:
         self.pending_returns = {}
         self.zone_entry_time = {}
         self.prev_hand_positions = {}
+        self.paused_zones = {}  # ← ADDED: db_id -> paused status
 
         self.TOP_ROW_THRESHOLD    = 8
         self.BOTTOM_ROW_THRESHOLD = 10
         self.RETURN_WINDOW        = 3
         self.MIN_DWELL_TIME       = 0.2
-
-        # ── FIX 2: Row boundary — hard cutoff at midpoint ────────────────────
-        # Any hand whose anchor y < ROW_BOUNDARY is treated as TOP only,
-        # even if the wrist pixel technically clips into the bottom zone rect.
-        self.ROW_BOUNDARY = 230   # midpoint of the 60px gap (200 to 260)
+        self.ROW_BOUNDARY         = 230
 
         self.refresh_stocks_from_db()
+        self.load_paused_status()  # ← ADDED
+
         self.running = True
         self.refresh_thread = threading.Thread(
             target=self.auto_refresh_products, daemon=True)
         self.refresh_thread.start()
 
         print("\n" + "=" * 50)
-        print("✅ SmartShelf initialized (cross-row fix applied)")
+        print("✅ SmartShelf initialized (cross-row fix + pause support)")
         print(f"   Row boundary: y={self.ROW_BOUNDARY}px")
         print(f"   Top zones:    y=30–200  |  Bottom zones: y=260–440")
         print(f"   Gap:          60px  (was 20px)")
+        paused_count = sum(1 for paused in self.paused_zones.values() if paused)
+        if paused_count > 0:
+            print(f"   ⏸️ Paused zones: {paused_count}")
+            for zone in self.zones:
+                if self.paused_zones.get(zone['db_id'], False):
+                    print(f"      - {zone['name']} (Zone {zone['id']}) is PAUSED")
+        else:
+            print("   ✅ All zones ACTIVE")
         print("=" * 50)
 
-    # ── FIX 3: Use middle-finger MCP (landmark 9) as anchor ──────────────────
-    # The wrist (landmark 0) sits LOW on the hand — when reaching for the top
-    # shelf the wrist can dip into the bottom zone rect.
-    # Landmark 9 (middle finger base) is higher up the hand and much more
-    # representative of where the fingers actually are.
+    # ── ADDED: Pause support methods ─────────────────────────────────────────
+    def load_paused_status(self):
+        try:
+            products = self.db.get_products()
+            for p in products:
+                self.paused_zones[p['id']] = p.get('paused', False)
+            print(f"📋 Loaded pause status for {len(self.paused_zones)} products")
+        except Exception as e:
+            print(f"⚠️ Error loading paused status: {e}")
+            for zone in self.zones:
+                self.paused_zones[zone['db_id']] = False
+
+    def refresh_paused_status(self):
+        try:
+            products = self.db.get_products()
+            for p in products:
+                self.paused_zones[p['id']] = p.get('paused', False)
+        except Exception as e:
+            print(f"⚠️ Error refreshing paused status: {e}")
+    # ─────────────────────────────────────────────────────────────────────────
+
     def get_hand_anchor(self, hand_landmarks, frame_shape):
-        """Middle-finger MCP joint — better represents where fingers point."""
         h, w, _ = frame_shape
         lm = hand_landmarks.landmark[9]
         return int(lm.x * w), int(lm.y * h)
 
     def get_wrist_position(self, hand_landmarks, frame_shape):
-        """Keep for debug circle drawing."""
         h, w, _ = frame_shape
         return int(hand_landmarks.landmark[0].x * w), int(hand_landmarks.landmark[0].y * h)
 
@@ -116,6 +134,7 @@ class SmartShelf:
             time.sleep(30)
             print("\n🔄 Auto-refresh triggered...")
             self.refresh_stocks_from_db()
+            self.refresh_paused_status()  # ← ADDED
 
     def stop_refresh_thread(self):
         self.running = False
@@ -146,39 +165,58 @@ class SmartShelf:
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.hands.process(rgb_frame)
 
-        # ── Collect anchor positions (landmark 9) + wrist (for drawing) ──────
-        hand_anchors = []   # used for zone detection
+        hand_anchors = []
         if results.multi_hand_landmarks:
             for hand_landmarks in results.multi_hand_landmarks:
                 ax, ay = self.get_hand_anchor(hand_landmarks, frame.shape)
                 wx, wy = self.get_wrist_position(hand_landmarks, frame.shape)
                 hand_anchors.append((ax, ay))
-                # Draw anchor point (blue) and wrist (grey) for debug
                 cv2.circle(frame, (ax, ay), 8, (255, 100, 0), -1)
                 cv2.circle(frame, (wx, wy), 5, (150, 150, 150), -1)
                 cv2.putText(frame, "anchor", (ax + 10, ay),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.35, (255, 100, 0), 1)
 
-        # ── FIX 2 applied: filter anchors to only their row ──────────────────
-        # Top-row zones only see anchors above ROW_BOUNDARY.
-        # Bottom-row zones only see anchors at or below ROW_BOUNDARY.
         def anchors_for_zone(zone):
             if zone['row'] == 'top':
                 return [(x, y) for x, y in hand_anchors if y < self.ROW_BOUNDARY]
             else:
                 return [(x, y) for x, y in hand_anchors if y >= self.ROW_BOUNDARY]
 
-        # Draw row divider line
-        cv2.line(frame, (0, self.ROW_BOUNDARY), (w, self.ROW_BOUNDARY),
-                 (80, 80, 80), 1)
-        cv2.putText(frame, "TOP ROW",    (10, 25),
+        cv2.line(frame, (0, self.ROW_BOUNDARY), (w, self.ROW_BOUNDARY), (80, 80, 80), 1)
+        cv2.putText(frame, "TOP ROW", (10, 25),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
         cv2.putText(frame, "BOTTOM ROW", (10, self.ROW_BOUNDARY + 20),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
-        # ── Process zones ────────────────────────────────────────────────────
         for zone in self.zones:
             zone_id = zone['id']
+            db_id = zone['db_id']
+
+            # ── ADDED: Skip detection and draw paused style if paused ────────
+            is_paused = self.paused_zones.get(db_id, False)
+            if is_paused:
+                cv2.rectangle(frame,
+                              (zone['x'], zone['y']),
+                              (zone['x'] + zone['w'], zone['y'] + zone['h']),
+                              (0, 100, 100), 2)
+                cv2.putText(frame, "PAUSED",
+                            (zone['x'] + zone['w'] - 50, zone['y'] + zone['h'] - 10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 100, 100), 1)
+                stock_text = str(zone['stock'])
+                font_scale = 1.8
+                text_size = cv2.getTextSize(stock_text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 3)[0]
+                text_x = zone['x'] + (zone['w'] - text_size[0]) // 2
+                text_y = zone['y'] + (zone['h'] + text_size[1]) // 2
+                cv2.putText(frame, stock_text, (text_x, text_y),
+                            cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), 3)
+                cv2.putText(frame, zone['code'],
+                            (zone['x'] + zone['w'] - 40, zone['y'] + 30),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 200, 200), 1)
+                cv2.putText(frame, str(zone_id),
+                            (zone['x'] + 10, zone['y'] + 30),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (150, 150, 150), 1)
+                continue  # skip hand detection for this zone
+            # ─────────────────────────────────────────────────────────────────
 
             motion_pct = self.detect_motion_in_zone(frame, zone, fgMask)
             self.zone_motion[zone_id] = motion_pct
@@ -187,7 +225,6 @@ class SmartShelf:
                                    if zone['row'] == 'bottom'
                                    else self.TOP_ROW_THRESHOLD)
 
-            # Only consider anchors in the correct row
             relevant_anchors = anchors_for_zone(zone)
             hand_in_zone = any(
                 self.check_hand_in_zone(ax, ay, zone)
@@ -233,7 +270,6 @@ class SmartShelf:
 
             self.hand_in_zone[zone_id] = hand_in_zone
 
-            # Zone colour
             if hand_in_zone:
                 color, thickness = (0, 0, 255), 3
             elif motion_pct > effective_threshold:
@@ -246,7 +282,6 @@ class SmartShelf:
                           (zone['x'] + zone['w'], zone['y'] + zone['h']),
                           color, thickness)
 
-            # Big stock number
             stock_text = str(zone['stock'])
             font_scale = 1.8
             text_size = cv2.getTextSize(stock_text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 3)[0]
@@ -296,17 +331,22 @@ class SmartShelf:
 
 def main():
     print("=" * 60)
-    print("SMARTSHELF — CROSS-ROW DETECTION FIX")
+    print("SMARTSHELF — BRIO 100 + CROSS-ROW DETECTION + PAUSE SUPPORT")
     print("=" * 60)
     print("\n📋 FIXES APPLIED:")
     print("  1. Gap between rows widened: 20px → 60px")
     print("  2. Row boundary hard cutoff at y=230 (anchors filtered per row)")
     print("  3. Landmark 9 (middle-finger MCP) used instead of wrist (landmark 0)")
+    print("  4. ⏸️ Pause zone monitoring (per product)")
+    print("  5. 🔄 Auto-refresh every 30 seconds")
 
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(1, cv2.CAP_DSHOW)  # Brio 100 fix
     if not cap.isOpened():
-        print("❌ Cannot open camera!")
-        return
+        print("❌ Cannot open camera! Trying index 0...")
+        cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+        if not cap.isOpened():
+            print("❌ No camera found!")
+            return
 
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
@@ -315,7 +355,9 @@ def main():
     print(f"\n📸 Camera: {width} x {height}")
 
     shelf = SmartShelf()
-    print("\n✅ Starting monitoring...\n")
+    print("\n✅ Starting monitoring...")
+    print("   • Press 'r' to restock all products")
+    print("   • Press 'q' to quit\n")
 
     cv2.namedWindow('SmartShelf', cv2.WINDOW_NORMAL)
     cv2.resizeWindow('SmartShelf', 800, 600)

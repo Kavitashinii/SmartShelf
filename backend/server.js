@@ -175,6 +175,33 @@ app.get('/api/products', verifyToken, async (req, res) => {
   }
 });
 
+// TOGGLE PAUSE MONITORING FOR A PRODUCT
+app.patch('/api/products/:id/pause', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { paused } = req.body;
+
+    if (paused === undefined) {
+      return res.status(400).json({ error: 'Paused status required' });
+    }
+
+    const { data, error } = await supabase
+      .from('products')
+      .update({ paused: paused })
+      .eq('id', id)
+      .select();
+
+    if (error) throw error;
+
+    console.log(`🟡 Product ${id} pause status: ${paused ? 'PAUSED' : 'ACTIVE'}`);
+    res.json({ success: true, paused: paused });
+
+  } catch (error) {
+    console.error('Error toggling pause:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // GET stats
 app.get('/api/stats', verifyToken, async (req, res) => {
   try {
@@ -467,6 +494,7 @@ app.listen(PORT, () => {
   console.log(`   POST /api/auth/logout (public)`);
   console.log(`   GET  /api/test (public)`);
   console.log(`   GET  /api/products (protected)`);
+  console.log(`   PATCH /api/products/:id/pause (protected)`);
   console.log(`   GET  /api/stats (protected)`);
   console.log(`   GET  /api/events (protected)`);
   console.log(`   GET  /api/alerts (protected)`);
