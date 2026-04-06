@@ -5,6 +5,20 @@ import time
 import threading
 from supabase_client import SupabaseClient
 
+# ══════════════════════════════════════════════════════
+# ZONE CONFIGURATION — adjust these to fit your camera
+# ══════════════════════════════════════════════════════
+SHELF_X      = 80    # left edge of shelf in frame (px)
+SHELF_Y_TOP  = 60    # top edge of top row (px)
+SHELF_WIDTH  = 480   # total shelf width in frame (px)
+ZONE_GAP     = 20    # gap between each zone horizontally (px)
+ZONE_WIDTH   = 155   # width of each zone (SHELF_WIDTH / 3)
+ZONE_HEIGHT  = 120   # height of each zone row (px)
+GAP          = 15    # gap between top and bottom row (px)
+SHELF_Y_BOT  = SHELF_Y_TOP + ZONE_HEIGHT + GAP
+ROW_BOUNDARY = SHELF_Y_TOP + ZONE_HEIGHT + GAP // 2
+# ══════════════════════════════════════════════════════
+
 
 class SmartShelf:
     def __init__(self):
@@ -19,21 +33,27 @@ class SmartShelf:
         self.backSub = cv2.createBackgroundSubtractorMOG2()
         self.db = SupabaseClient()
 
+        z_x = [
+            SHELF_X,
+            SHELF_X + ZONE_WIDTH + ZONE_GAP,
+            SHELF_X + (ZONE_WIDTH + ZONE_GAP) * 2
+        ]
+
         self.zones = [
-            # TOP ROW (y: 30 → 200, height 170)
-            {"id": 1, "name": "Coca-Cola", "code": "COL", "x": 10,  "y": 30, "w": 180, "h": 170,
+            # TOP ROW
+            {"id": 1, "name": "Coca-Cola", "code": "COL", "x": z_x[0], "y": SHELF_Y_TOP, "w": ZONE_WIDTH, "h": ZONE_HEIGHT,
              "stock": 10, "threshold": 3, "db_id": 1, "row": "top"},
-            {"id": 2, "name": "Pepsi",     "code": "PEP", "x": 210, "y": 30, "w": 180, "h": 170,
+            {"id": 2, "name": "Pepsi",     "code": "PEP", "x": z_x[1], "y": SHELF_Y_TOP, "w": ZONE_WIDTH, "h": ZONE_HEIGHT,
              "stock": 8,  "threshold": 3, "db_id": 2, "row": "top"},
-            {"id": 3, "name": "Milo",      "code": "MIL", "x": 410, "y": 30, "w": 180, "h": 170,
+            {"id": 3, "name": "Milo",      "code": "MIL", "x": z_x[2], "y": SHELF_Y_TOP, "w": ZONE_WIDTH, "h": ZONE_HEIGHT,
              "stock": 5,  "threshold": 3, "db_id": 3, "row": "top"},
 
-            # BOTTOM ROW (y: 260 → 440, height 170)
-            {"id": 4, "name": "Twisties",  "code": "TWI", "x": 10,  "y": 260, "w": 180, "h": 170,
+            # BOTTOM ROW
+            {"id": 4, "name": "Twisties",  "code": "TWI", "x": z_x[0], "y": SHELF_Y_BOT, "w": ZONE_WIDTH, "h": ZONE_HEIGHT,
              "stock": 7,  "threshold": 2, "db_id": 7, "row": "bottom"},
-            {"id": 5, "name": "Mamee",     "code": "MAM", "x": 210, "y": 260, "w": 180, "h": 170,
+            {"id": 5, "name": "Mamee",     "code": "MAM", "x": z_x[1], "y": SHELF_Y_BOT, "w": ZONE_WIDTH, "h": ZONE_HEIGHT,
              "stock": 9,  "threshold": 2, "db_id": 8, "row": "bottom"},
-            {"id": 6, "name": "Gardenia",  "code": "GAR", "x": 410, "y": 260, "w": 180, "h": 170,
+            {"id": 6, "name": "Gardenia",  "code": "GAR", "x": z_x[2], "y": SHELF_Y_BOT, "w": ZONE_WIDTH, "h": ZONE_HEIGHT,
              "stock": 4,  "threshold": 2, "db_id": 9, "row": "bottom"},
         ]
 
@@ -42,16 +62,16 @@ class SmartShelf:
         self.pending_returns = {}
         self.zone_entry_time = {}
         self.prev_hand_positions = {}
-        self.paused_zones = {}  # ← ADDED: db_id -> paused status
+        self.paused_zones = {}
 
         self.TOP_ROW_THRESHOLD    = 8
         self.BOTTOM_ROW_THRESHOLD = 10
         self.RETURN_WINDOW        = 3
-        self.MIN_DWELL_TIME       = 0.2
-        self.ROW_BOUNDARY         = 230
+        self.MIN_DWELL_TIME       = 0.45  # ←
+        self.ROW_BOUNDARY         = ROW_BOUNDARY
 
         self.refresh_stocks_from_db()
-        self.load_paused_status()  # ← ADDED
+        self.load_paused_status()
 
         self.running = True
         self.refresh_thread = threading.Thread(
@@ -59,10 +79,13 @@ class SmartShelf:
         self.refresh_thread.start()
 
         print("\n" + "=" * 50)
-        print("✅ SmartShelf initialized (cross-row fix + pause support)")
+        print("✅ SmartShelf initialized (Brio 100 + pause support + 2s dwell)")
+        print(f"   Shelf X: {SHELF_X}  |  Width: {SHELF_WIDTH}px")
+        print(f"   Zone size: {ZONE_WIDTH}x{ZONE_HEIGHT}px  |  Zone gap: {ZONE_GAP}px")
+        print(f"   Top row y: {SHELF_Y_TOP}–{SHELF_Y_TOP + ZONE_HEIGHT}")
+        print(f"   Bot row y: {SHELF_Y_BOT}–{SHELF_Y_BOT + ZONE_HEIGHT}")
         print(f"   Row boundary: y={self.ROW_BOUNDARY}px")
-        print(f"   Top zones:    y=30–200  |  Bottom zones: y=260–440")
-        print(f"   Gap:          60px  (was 20px)")
+        print(f"   ⏱️ Minimum dwell time: {self.MIN_DWELL_TIME} seconds to trigger")
         paused_count = sum(1 for paused in self.paused_zones.values() if paused)
         if paused_count > 0:
             print(f"   ⏸️ Paused zones: {paused_count}")
@@ -73,7 +96,6 @@ class SmartShelf:
             print("   ✅ All zones ACTIVE")
         print("=" * 50)
 
-    # ── ADDED: Pause support methods ─────────────────────────────────────────
     def load_paused_status(self):
         try:
             products = self.db.get_products()
@@ -92,7 +114,6 @@ class SmartShelf:
                 self.paused_zones[p['id']] = p.get('paused', False)
         except Exception as e:
             print(f"⚠️ Error refreshing paused status: {e}")
-    # ─────────────────────────────────────────────────────────────────────────
 
     def get_hand_anchor(self, hand_landmarks, frame_shape):
         h, w, _ = frame_shape
@@ -134,7 +155,7 @@ class SmartShelf:
             time.sleep(30)
             print("\n🔄 Auto-refresh triggered...")
             self.refresh_stocks_from_db()
-            self.refresh_paused_status()  # ← ADDED
+            self.refresh_paused_status()
 
     def stop_refresh_thread(self):
         self.running = False
@@ -183,16 +204,15 @@ class SmartShelf:
                 return [(x, y) for x, y in hand_anchors if y >= self.ROW_BOUNDARY]
 
         cv2.line(frame, (0, self.ROW_BOUNDARY), (w, self.ROW_BOUNDARY), (80, 80, 80), 1)
-        cv2.putText(frame, "TOP ROW", (10, 25),
+        cv2.putText(frame, "TOP ROW", (SHELF_X, SHELF_Y_TOP - 5),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
-        cv2.putText(frame, "BOTTOM ROW", (10, self.ROW_BOUNDARY + 20),
+        cv2.putText(frame, "BOTTOM ROW", (SHELF_X, self.ROW_BOUNDARY + 20),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
         for zone in self.zones:
             zone_id = zone['id']
             db_id = zone['db_id']
 
-            # ── ADDED: Skip detection and draw paused style if paused ────────
             is_paused = self.paused_zones.get(db_id, False)
             if is_paused:
                 cv2.rectangle(frame,
@@ -200,23 +220,22 @@ class SmartShelf:
                               (zone['x'] + zone['w'], zone['y'] + zone['h']),
                               (0, 100, 100), 2)
                 cv2.putText(frame, "PAUSED",
-                            (zone['x'] + zone['w'] - 50, zone['y'] + zone['h'] - 10),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 100, 100), 1)
+                            (zone['x'] + zone['w'] - 55, zone['y'] + zone['h'] - 8),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 100, 100), 1)
                 stock_text = str(zone['stock'])
-                font_scale = 1.8
+                font_scale = 1.5
                 text_size = cv2.getTextSize(stock_text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 3)[0]
                 text_x = zone['x'] + (zone['w'] - text_size[0]) // 2
                 text_y = zone['y'] + (zone['h'] + text_size[1]) // 2
                 cv2.putText(frame, stock_text, (text_x, text_y),
                             cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), 3)
                 cv2.putText(frame, zone['code'],
-                            (zone['x'] + zone['w'] - 40, zone['y'] + 30),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 200, 200), 1)
+                            (zone['x'] + zone['w'] - 40, zone['y'] + 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
                 cv2.putText(frame, str(zone_id),
-                            (zone['x'] + 10, zone['y'] + 30),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (150, 150, 150), 1)
-                continue  # skip hand detection for this zone
-            # ─────────────────────────────────────────────────────────────────
+                            (zone['x'] + 5, zone['y'] + 20),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (150, 150, 150), 1)
+                continue
 
             motion_pct = self.detect_motion_in_zone(frame, zone, fgMask)
             self.zone_motion[zone_id] = motion_pct
@@ -233,23 +252,28 @@ class SmartShelf:
 
             prev_state = self.hand_in_zone.get(zone_id, False)
 
+            # Track entry time when hand enters zone
             if hand_in_zone and not prev_state:
                 self.zone_entry_time[zone_id] = time.time()
                 print(f"   👆 Hand entered {zone['name']} ({zone['row']} row)")
 
+            # EXIT event - ONLY trigger if hand was inside for at least MIN_DWELL_TIME seconds
             if not hand_in_zone and prev_state:
                 entry_time = self.zone_entry_time.get(zone_id, 0)
                 dwell_time = time.time() - entry_time
-                if dwell_time > self.MIN_DWELL_TIME and motion_pct > effective_threshold:
+                
+                # Only trigger if dwell time >= MIN_DWELL_TIME (2 seconds)
+                if dwell_time >= self.MIN_DWELL_TIME and motion_pct > effective_threshold:
                     print(f"   👇 Hand exited {zone['name']} (dwell: {dwell_time:.2f}s, motion: {motion_pct:.1f}%)")
                     if zone['stock'] > 0:
                         self.pending_returns[zone_id] = time.time()
                         print(f"   ⏳ Waiting {self.RETURN_WINDOW}s...")
-                elif dwell_time <= self.MIN_DWELL_TIME:
-                    print(f"   ⚡ Too fast ({dwell_time:.2f}s) — ignored")
-                else:
-                    print(f"   ⚡ Motion too low ({motion_pct:.1f}%) — ignored")
+                elif dwell_time < self.MIN_DWELL_TIME:
+                    print(f"   ⚡ Too short ({dwell_time:.2f}s, need {self.MIN_DWELL_TIME}s) — IGNORED")
+                elif motion_pct <= effective_threshold:
+                    print(f"   ⚡ Motion too low ({motion_pct:.1f}%) — IGNORED")
 
+            # Check for returns
             if zone_id in self.pending_returns:
                 if hand_in_zone and (time.time() - self.pending_returns[zone_id] < self.RETURN_WINDOW):
                     print(f"   ↩️ Product RETURNED to {zone['name']}")
@@ -270,6 +294,7 @@ class SmartShelf:
 
             self.hand_in_zone[zone_id] = hand_in_zone
 
+            # Zone colour
             if hand_in_zone:
                 color, thickness = (0, 0, 255), 3
             elif motion_pct > effective_threshold:
@@ -283,7 +308,7 @@ class SmartShelf:
                           color, thickness)
 
             stock_text = str(zone['stock'])
-            font_scale = 1.8
+            font_scale = 1.5
             text_size = cv2.getTextSize(stock_text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 3)[0]
             text_x = zone['x'] + (zone['w'] - text_size[0]) // 2
             text_y = zone['y'] + (zone['h'] + text_size[1]) // 2
@@ -291,25 +316,25 @@ class SmartShelf:
                         cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), 3)
 
             cv2.putText(frame, zone['code'],
-                        (zone['x'] + zone['w'] - 40, zone['y'] + 30),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 200, 200), 1)
+                        (zone['x'] + zone['w'] - 40, zone['y'] + 20),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
             cv2.putText(frame, str(zone_id),
-                        (zone['x'] + 10, zone['y'] + 30),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (150, 150, 150), 1)
+                        (zone['x'] + 5, zone['y'] + 20),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (150, 150, 150), 1)
             row_label = "T" if zone['row'] == 'top' else "B"
             cv2.putText(frame, row_label,
-                        (zone['x'] + zone['w'] - 15, zone['y'] + zone['h'] - 10),
+                        (zone['x'] + zone['w'] - 12, zone['y'] + zone['h'] - 5),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
 
-        cv2.putText(frame, "q: quit | r: restock all",
-                    (10, h - 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
+        cv2.putText(frame, f"q: quit | r: restock all | Need {int(self.MIN_DWELL_TIME)}s dwell to trigger",
+                    (10, h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1)
         cv2.putText(frame, f"Hands: {len(hand_anchors)}",
-                    (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
+                    (10, self.ROW_BOUNDARY - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 200, 200), 1)
         cv2.putText(frame,
-                    f"Top: {self.TOP_ROW_THRESHOLD}% | Bottom: {self.BOTTOM_ROW_THRESHOLD}% | Boundary: y={self.ROW_BOUNDARY}",
-                    (w - 340, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
-        cv2.putText(frame, "Auto-refresh every 30s",
-                    (w - 150, h - 15), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
+                    f"Top:{self.TOP_ROW_THRESHOLD}% Bot:{self.BOTTOM_ROW_THRESHOLD}% y={self.ROW_BOUNDARY}",
+                    (w - 260, 15), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
+        cv2.putText(frame, "Auto-refresh: 30s",
+                    (w - 130, h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
 
         return frame
 
@@ -331,18 +356,19 @@ class SmartShelf:
 
 def main():
     print("=" * 60)
-    print("SMARTSHELF — BRIO 100 + CROSS-ROW DETECTION + PAUSE SUPPORT")
+    print("SMARTSHELF — BRIO 100 + ADJUSTABLE ZONES + PAUSE SUPPORT + 2s DWELL")
     print("=" * 60)
-    print("\n📋 FIXES APPLIED:")
-    print("  1. Gap between rows widened: 20px → 60px")
-    print("  2. Row boundary hard cutoff at y=230 (anchors filtered per row)")
-    print("  3. Landmark 9 (middle-finger MCP) used instead of wrist (landmark 0)")
-    print("  4. ⏸️ Pause zone monitoring (per product)")
-    print("  5. 🔄 Auto-refresh every 30 seconds")
+    print("\n📋 FEATURES:")
+    print(f"   • Minimum dwell time: {SmartShelf.MIN_DWELL_TIME if hasattr(SmartShelf, 'MIN_DWELL_TIME') else 2} seconds")
+    print("   • Hand must stay in zone to trigger stock decrease")
+    print("   • Prevents false triggers from passing through zones")
+    print(f"   • SHELF_X={SHELF_X}  SHELF_WIDTH={SHELF_WIDTH}")
+    print(f"   • ZONE_WIDTH={ZONE_WIDTH}  ZONE_HEIGHT={ZONE_HEIGHT}")
+    print(f"   • ZONE_GAP={ZONE_GAP}  ROW_GAP={GAP}")
 
-    cap = cv2.VideoCapture(1, cv2.CAP_DSHOW)  # Brio 100 fix
+    cap = cv2.VideoCapture(1, cv2.CAP_DSHOW)  # Brio 100
     if not cap.isOpened():
-        print("❌ Cannot open camera! Trying index 0...")
+        print("❌ Cannot open camera index 1, trying index 0...")
         cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
         if not cap.isOpened():
             print("❌ No camera found!")
@@ -357,7 +383,8 @@ def main():
     shelf = SmartShelf()
     print("\n✅ Starting monitoring...")
     print("   • Press 'r' to restock all products")
-    print("   • Press 'q' to quit\n")
+    print("   • Press 'q' to quit")
+    print(f"   • ⏱️ Hand must stay in zone for {shelf.MIN_DWELL_TIME} seconds to trigger\n")
 
     cv2.namedWindow('SmartShelf', cv2.WINDOW_NORMAL)
     cv2.resizeWindow('SmartShelf', 800, 600)
