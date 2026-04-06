@@ -67,7 +67,7 @@ class SmartShelf:
         self.TOP_ROW_THRESHOLD    = 8
         self.BOTTOM_ROW_THRESHOLD = 10
         self.RETURN_WINDOW        = 3
-        self.MIN_DWELL_TIME       = 0.45  # ←
+        self.MIN_DWELL_TIME       = 0.45  
         self.ROW_BOUNDARY         = ROW_BOUNDARY
 
         self.refresh_stocks_from_db()
@@ -79,13 +79,14 @@ class SmartShelf:
         self.refresh_thread.start()
 
         print("\n" + "=" * 50)
-        print("✅ SmartShelf initialized (Brio 100 + pause support + 2s dwell)")
+        print("✅ SmartShelf initialized (Brio 100 + pause support + auto-refresh)")
         print(f"   Shelf X: {SHELF_X}  |  Width: {SHELF_WIDTH}px")
         print(f"   Zone size: {ZONE_WIDTH}x{ZONE_HEIGHT}px  |  Zone gap: {ZONE_GAP}px")
         print(f"   Top row y: {SHELF_Y_TOP}–{SHELF_Y_TOP + ZONE_HEIGHT}")
         print(f"   Bot row y: {SHELF_Y_BOT}–{SHELF_Y_BOT + ZONE_HEIGHT}")
         print(f"   Row boundary: y={self.ROW_BOUNDARY}px")
         print(f"   ⏱️ Minimum dwell time: {self.MIN_DWELL_TIME} seconds to trigger")
+        print(f"   🔄 Auto-refresh: names, thresholds, stocks every 10 seconds")
         paused_count = sum(1 for paused in self.paused_zones.values() if paused)
         if paused_count > 0:
             print(f"   ⏸️ Paused zones: {paused_count}")
@@ -125,34 +126,59 @@ class SmartShelf:
         return int(hand_landmarks.landmark[0].x * w), int(hand_landmarks.landmark[0].y * h)
 
     def refresh_stocks_from_db(self):
+        """Refresh stock levels, names, and thresholds from database"""
         try:
-            print("\n📦 Fetching latest stock from database...")
+            print("\n📦 Fetching latest data from database...")
             products = self.db.get_products()
             product_dict = {p['id']: p for p in products}
             changes_made = False
+            
             for zone in self.zones:
                 if zone['db_id'] in product_dict:
                     db_product = product_dict[zone['db_id']]
+                    
+                    # Update stock
                     old_stock = zone['stock']
                     if old_stock != db_product['current_stock']:
                         zone['stock'] = db_product['current_stock']
-                        print(f"   🔄 {zone['name']}: {old_stock} → {db_product['current_stock']}")
+                        print(f"   🔄 {zone['name']}: stock {old_stock} → {db_product['current_stock']}")
                         changes_made = True
-                    else:
-                        print(f"   ✓ {zone['name']}: unchanged ({zone['stock']})")
+                    
+                    # Update name
+                    old_name = zone['name']
+                    new_name = db_product['name']
+                    if old_name != new_name:
+                        zone['name'] = new_name
+                        zone['code'] = new_name[:3].upper()
+                        print(f"   📝 {old_name} → {new_name} (name updated)")
+                        changes_made = True
+                    
+                    # Update threshold
+                    old_threshold = zone['threshold']
+                    new_threshold = db_product['threshold']
+                    if old_threshold != new_threshold:
+                        zone['threshold'] = new_threshold
+                        print(f"   ⚙️ {zone['name']} threshold: {old_threshold} → {new_threshold}")
+                        changes_made = True
+                    
+                    if old_stock == db_product['current_stock'] and old_name == new_name and old_threshold == new_threshold:
+                        print(f"   ✓ {zone['name']}: unchanged")
+                        
                 else:
                     print(f"   ⚠️ {zone['name']} (ID {zone['db_id']}) not found")
+            
             if not changes_made:
-                print("   ✓ No stock changes detected")
-            print("✅ Stocks refreshed")
+                print("   ✓ No changes detected")
+            print("✅ Refresh complete")
             return changes_made
+            
         except Exception as e:
-            print(f"⚠️ Error refreshing stocks: {e}")
+            print(f"⚠️ Error refreshing: {e}")
             return False
 
     def auto_refresh_products(self):
         while self.running:
-            time.sleep(30)
+            time.sleep(10)
             print("\n🔄 Auto-refresh triggered...")
             self.refresh_stocks_from_db()
             self.refresh_paused_status()
@@ -262,7 +288,7 @@ class SmartShelf:
                 entry_time = self.zone_entry_time.get(zone_id, 0)
                 dwell_time = time.time() - entry_time
                 
-                # Only trigger if dwell time >= MIN_DWELL_TIME (2 seconds)
+                # Only trigger if dwell time >= MIN_DWELL_TIME
                 if dwell_time >= self.MIN_DWELL_TIME and motion_pct > effective_threshold:
                     print(f"   👇 Hand exited {zone['name']} (dwell: {dwell_time:.2f}s, motion: {motion_pct:.1f}%)")
                     if zone['stock'] > 0:
@@ -326,14 +352,14 @@ class SmartShelf:
                         (zone['x'] + zone['w'] - 12, zone['y'] + zone['h'] - 5),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
 
-        cv2.putText(frame, f"q: quit | r: restock all | Need {int(self.MIN_DWELL_TIME)}s dwell to trigger",
+        cv2.putText(frame, f"q: quit | r: restock all | Need {int(self.MIN_DWELL_TIME)}s dwell",
                     (10, h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1)
         cv2.putText(frame, f"Hands: {len(hand_anchors)}",
                     (10, self.ROW_BOUNDARY - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200, 200, 200), 1)
         cv2.putText(frame,
                     f"Top:{self.TOP_ROW_THRESHOLD}% Bot:{self.BOTTOM_ROW_THRESHOLD}% y={self.ROW_BOUNDARY}",
                     (w - 260, 15), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
-        cv2.putText(frame, "Auto-refresh: 30s",
+        cv2.putText(frame, "Auto-refresh: 10s",
                     (w - 130, h - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 100, 100), 1)
 
         return frame
@@ -354,37 +380,99 @@ class SmartShelf:
         print("✅ All zones restocked")
 
 
+def find_working_camera():
+    """Auto-detect working camera (prioritizes external USB)"""
+    print("\n🔍 Scanning for cameras...")
+    print("=" * 40)
+    
+    working_cameras = []
+    
+    for i in range(5):
+        cap = cv2.VideoCapture(i, cv2.CAP_DSHOW)
+        if cap.isOpened():
+            ret, frame = cap.read()
+            if ret:
+                width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+                height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+                fps = cap.get(cv2.CAP_PROP_FPS)
+                print(f"   ✅ Camera {i}: WORKING - {width}x{height} @ {fps}fps")
+                working_cameras.append(i)
+            else:
+                print(f"   ⚠️ Camera {i}: OPENED but no frame")
+            cap.release()
+        else:
+            print(f"   ❌ Camera {i}: NOT AVAILABLE")
+    
+    print("=" * 40)
+    
+    if not working_cameras:
+        return None
+    
+    # Prefer external camera (index 1 or 2 over index 0)
+    for idx in [1, 2, 0, 3, 4]:
+        if idx in working_cameras:
+            print(f"📹 Selected camera index: {idx}")
+            return idx
+    
+    return working_cameras[0]
+
+
 def main():
     print("=" * 60)
-    print("SMARTSHELF — BRIO 100 + ADJUSTABLE ZONES + PAUSE SUPPORT + 2s DWELL")
+    print("SMARTSHELF — BRIO 100 + AUTO-REFRESH (Names, Thresholds, Stocks)")
     print("=" * 60)
     print("\n📋 FEATURES:")
-    print(f"   • Minimum dwell time: {SmartShelf.MIN_DWELL_TIME if hasattr(SmartShelf, 'MIN_DWELL_TIME') else 2} seconds")
+    print("   • Auto-refresh every 10 seconds (stock, name, threshold)")
     print("   • Hand must stay in zone to trigger stock decrease")
     print("   • Prevents false triggers from passing through zones")
     print(f"   • SHELF_X={SHELF_X}  SHELF_WIDTH={SHELF_WIDTH}")
     print(f"   • ZONE_WIDTH={ZONE_WIDTH}  ZONE_HEIGHT={ZONE_HEIGHT}")
     print(f"   • ZONE_GAP={ZONE_GAP}  ROW_GAP={GAP}")
 
-    cap = cv2.VideoCapture(1, cv2.CAP_DSHOW)  # Brio 100
+    # Find working camera
+    camera_index = find_working_camera()
+    if camera_index is None:
+        print("\n❌ No working camera found!")
+        print("\n🔧 Troubleshooting:")
+        print("   1. Is your Brio 100 plugged into USB port?")
+        print("   2. Did you disable laptop camera? Try re-enabling it.")
+        print("   3. Check Windows Camera Privacy Settings")
+        return
+    
+    print(f"\n📹 Opening camera index: {camera_index}")
+    cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
+    
     if not cap.isOpened():
-        print("❌ Cannot open camera index 1, trying index 0...")
-        cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-        if not cap.isOpened():
-            print("❌ No camera found!")
-            return
+        print(f"❌ Cannot open camera {camera_index}!")
+        return
 
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-    width  = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    cap.set(cv2.CAP_PROP_FPS, 30)
+    cap.set(cv2.CAP_PROP_AUTOFOCUS, 1)
+    cap.set(cv2.CAP_PROP_AUTO_WB, 1)
+    
+    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    print(f"\n📸 Camera: {width} x {height}")
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    print(f"📸 Camera resolution: {width} x {height} @ {fps}fps")
+    
+    # Test camera frames
+    print("🔍 Testing camera feed...")
+    for i in range(3):
+        ret, frame = cap.read()
+        if not ret:
+            print("❌ Camera test failed!")
+            cap.release()
+            return
+    print("✅ Camera feed confirmed")
 
     shelf = SmartShelf()
     print("\n✅ Starting monitoring...")
     print("   • Press 'r' to restock all products")
     print("   • Press 'q' to quit")
-    print(f"   • ⏱️ Hand must stay in zone for {shelf.MIN_DWELL_TIME} seconds to trigger\n")
+    print(f"   • ⏱️ Hand must stay in zone for {shelf.MIN_DWELL_TIME} seconds to trigger")
+    print("   • 🔄 Zone names and thresholds auto-refresh every 10 seconds\n")
 
     cv2.namedWindow('SmartShelf', cv2.WINDOW_NORMAL)
     cv2.resizeWindow('SmartShelf', 800, 600)

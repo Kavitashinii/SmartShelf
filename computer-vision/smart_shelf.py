@@ -362,7 +362,7 @@ def main():
     
     cap.release()
     cv2.destroyAllWindows()
-    print("\n✅ Phase 3 complete! Check shelf_events.json for logs")
+    print("\n Phase 3 complete! Check shelf_events.json for logs")
 
 if __name__ == "__main__":
     main()

@@ -202,6 +202,100 @@ app.patch('/api/products/:id/pause', verifyToken, async (req, res) => {
   }
 });
 
+// ========== ZONE CONFIGURATION ENDPOINTS ==========
+
+// UPDATE product name
+app.patch('/api/products/:id/name', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name } = req.body;
+
+    if (!name || name.trim() === '') {
+      return res.status(400).json({ error: 'Product name is required' });
+    }
+
+    const { data, error } = await supabase
+      .from('products')
+      .update({ name: name })
+      .eq('id', id)
+      .select();
+
+    if (error) throw error;
+
+    console.log(`📝 Product ${id} renamed to: ${name}`);
+
+    res.json({ success: true, name: name });
+
+  } catch (error) {
+    console.error('Error updating product name:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// UPDATE product threshold
+app.patch('/api/products/:id/threshold', verifyToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { threshold } = req.body;
+
+    if (!threshold || threshold < 1) {
+      return res.status(400).json({ error: 'Threshold must be at least 1' });
+    }
+
+    const { data: product, error: fetchError } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (fetchError) throw fetchError;
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+
+    const { data, error } = await supabase
+      .from('products')
+      .update({ threshold: threshold })
+      .eq('id', id)
+      .select();
+
+    if (error) throw error;
+
+    console.log(`⚙️ Product ${id} threshold updated to: ${threshold}`);
+
+    // Check if stock is already below new threshold
+    if (product.current_stock <= threshold) {
+      const { data: existingAlert } = await supabase
+        .from('alerts')
+        .select('*')
+        .eq('product_id', id)
+        .eq('status', 'active')
+        .maybeSingle();
+
+      if (!existingAlert) {
+        await supabase.from('alerts').insert({
+          product_id: id,
+          message: `Low stock: ${product.name} only ${product.current_stock} left!`,
+          status: 'active',
+          created_at: new Date()
+        });
+        console.log(`⚠️ Alert created for ${product.name} after threshold change`);
+      }
+    } else {
+      // Stock is above new threshold, resolve any active alerts
+      await supabase
+        .from('alerts')
+        .update({ status: 'resolved', resolved_at: new Date() })
+        .eq('product_id', id)
+        .eq('status', 'active');
+    }
+
+    res.json({ success: true, threshold: threshold });
+
+  } catch (error) {
+    console.error('Error updating threshold:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // GET stats
 app.get('/api/stats', verifyToken, async (req, res) => {
   try {
@@ -244,7 +338,7 @@ app.get('/api/stats', verifyToken, async (req, res) => {
 // GET events
 app.get('/api/events', verifyToken, async (req, res) => {
   try {
-    const limit = req.query.limit || 50;
+    const limit = req.query.limit || 500;
     
     const { data, error } = await supabase
       .from('inventory_events')
@@ -391,6 +485,7 @@ app.put('/api/products/:id/stock', verifyToken, async (req, res) => {
     if (!product) return res.status(404).json({ error: 'Product not found' });
 
     const oldStock = product.current_stock;
+    const eventType = current_stock < oldStock ? 'reduce' : 'restock';
 
     await supabase
       .from('products')
@@ -400,10 +495,10 @@ app.put('/api/products/:id/stock', verifyToken, async (req, res) => {
     await supabase.from('inventory_events').insert({
       product_id: parseInt(id),
       zone_id: product.zone_id,
-      event_type: 'manual_edit',
+      event_type: eventType,
       stock_before: oldStock,
       stock_after: current_stock,
-      details: `Manual stock correction`
+      details: current_stock < oldStock ? 'Stock reduced via UI' : 'Stock added via UI'
     });
 
     if (current_stock > product.threshold) {
@@ -412,6 +507,31 @@ app.put('/api/products/:id/stock', verifyToken, async (req, res) => {
         .update({ status: 'resolved', resolved_at: new Date() })
         .eq('product_id', id)
         .eq('status', 'active');
+    } else {
+      const { data: existing } = await supabase
+        .from('alerts')
+        .select('*')
+        .eq('product_id', id)
+        .eq('status', 'active');
+
+      if (existing && existing.length > 0) {
+        await supabase
+          .from('alerts')
+          .update({ 
+            message: `Low stock: ${product.name} only ${current_stock} left!`,
+            created_at: new Date()
+          })
+          .eq('id', existing[0].id);
+      } else {
+        await supabase
+          .from('alerts')
+          .insert({
+            product_id: parseInt(id),
+            message: `Low stock: ${product.name} only ${current_stock} left!`,
+            status: 'active',
+            created_at: new Date()
+          });
+      }
     }
 
     res.json({ success: true, new_stock: current_stock });
@@ -422,38 +542,7 @@ app.put('/api/products/:id/stock', verifyToken, async (req, res) => {
   }
 });
 
-// UPDATE product threshold
-app.patch('/api/products/:id/threshold', verifyToken, async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { threshold } = req.body;
-
-    if (!threshold || threshold < 1) {
-      return res.status(400).json({ error: 'Threshold must be at least 1' });
-    }
-
-    const { data: product, error: fetchError } = await supabase
-      .from('products')
-      .select('*')
-      .eq('id', id)
-      .single();
-
-    if (fetchError) throw fetchError;
-    if (!product) return res.status(404).json({ error: 'Product not found' });
-
-    await supabase
-      .from('products')
-      .update({ threshold: threshold })
-      .eq('id', id);
-
-    res.json({ success: true, threshold: threshold });
-
-  } catch (error) {
-    console.error('Error updating threshold:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
+// UPDATE product threshold (already added above)
 // RESOLVE alert
 app.patch('/api/alerts/:id/resolve', verifyToken, async (req, res) => {
   try {
@@ -495,9 +584,14 @@ app.listen(PORT, () => {
   console.log(`   GET  /api/test (public)`);
   console.log(`   GET  /api/products (protected)`);
   console.log(`   PATCH /api/products/:id/pause (protected)`);
+  console.log(`   PATCH /api/products/:id/name (protected)`);
+  console.log(`   PATCH /api/products/:id/threshold (protected)`);
   console.log(`   GET  /api/stats (protected)`);
   console.log(`   GET  /api/events (protected)`);
   console.log(`   GET  /api/alerts (protected)`);
   console.log(`   GET  /api/zones (protected)`);
+  console.log(`   POST /api/products/:id/restock (protected)`);
+  console.log(`   PUT  /api/products/:id/stock (protected)`);
+  console.log(`   PATCH /api/alerts/:id/resolve (protected)`);
   console.log('='.repeat(50));
 });

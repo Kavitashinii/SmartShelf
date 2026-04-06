@@ -161,7 +161,7 @@ class SupabaseClient:
             'stock_before': stock_before,
             'stock_after': stock_after,
             'details': details,
-            'timestamp': datetime.now().isoformat()
+            'timestamp': datetime.utcnow().isoformat() + 'Z'
         }
         
         try:
@@ -211,7 +211,7 @@ class SupabaseClient:
                 response = self.supabase.table('alerts')\
                     .update({
                         'message': message,
-                        'created_at': datetime.now().isoformat()
+                        'created_at': datetime.utcnow().isoformat() + 'Z'
                     })\
                     .eq('id', alert_id)\
                     .execute()
@@ -223,7 +223,7 @@ class SupabaseClient:
                     'product_id': product_id,
                     'message': message,
                     'status': 'active',
-                    'created_at': datetime.now().isoformat()
+                    'created_at': datetime.utcnow().isoformat() + 'Z'
                 }
                 response = self.supabase.table('alerts')\
                     .insert(data)\
@@ -275,7 +275,7 @@ class SupabaseClient:
         try:
             data = {
                 'status': 'resolved',
-                'resolved_at': datetime.now().isoformat()
+                'resolved_at': datetime.utcnow().isoformat() + 'Z'
             }
             response = self.supabase.table('alerts')\
                 .update(data)\
@@ -292,7 +292,7 @@ class SupabaseClient:
         print(f"✅ Resolving all active alerts for product {product_id}...")
         try:
             response = self.supabase.table('alerts')\
-                .update({'status': 'resolved', 'resolved_at': datetime.now().isoformat()})\
+                .update({'status': 'resolved', 'resolved_at': datetime.utcnow().isoformat() + 'Z'})\
                 .eq('product_id', product_id)\
                 .eq('status', 'active')\
                 .execute()
@@ -307,7 +307,7 @@ class SupabaseClient:
         print(f"✅ Resolving all alerts" + (f" for product {product_id}" if product_id else ""))
         try:
             query = self.supabase.table('alerts')\
-                .update({'status': 'resolved', 'resolved_at': datetime.now().isoformat()})\
+                .update({'status': 'resolved', 'resolved_at': datetime.utcnow().isoformat() + 'Z'})\
                 .eq('status', 'active')
             
             if product_id:
