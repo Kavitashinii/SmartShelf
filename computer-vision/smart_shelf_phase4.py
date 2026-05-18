@@ -215,6 +215,15 @@ class SmartShelf:
         hand_anchors = []
         if results.multi_hand_landmarks:
             for hand_landmarks in results.multi_hand_landmarks:
+                # Draw the 21-point hand skeleton for better visualisation
+                self.mp_draw.draw_landmarks(
+                    frame, 
+                    hand_landmarks, 
+                    self.mp_hands.HAND_CONNECTIONS,
+                    self.mp_draw.DrawingSpec(color=(0, 255, 0), thickness=2, circle_radius=2), # Landmark dots
+                    self.mp_draw.DrawingSpec(color=(0, 0, 255), thickness=2, circle_radius=2)  # Connection lines
+                )
+                
                 ax, ay = self.get_hand_anchor(hand_landmarks, frame.shape)
                 wx, wy = self.get_wrist_position(hand_landmarks, frame.shape)
                 hand_anchors.append((ax, ay))

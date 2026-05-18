@@ -8,6 +8,7 @@ import Alerts from './pages/Alerts';
 import History from './pages/History';
 import Analytics from './pages/Analytics';
 import ZoneConfig from './pages/ZoneConfig';
+import ProfileManagement from './pages/ProfileManagement';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import { logout, getCurrentUserFromStorage, clearAuthData } from './api/api';
@@ -116,13 +117,16 @@ const Sidebar = ({ user, onLogout }) => {
   const role = () =>
     user?.user_metadata?.role === 'owner' ? 'Store Owner' : 'Staff';
 
+  const isOwner = user?.user_metadata?.role === 'owner';
+
   const links = [
     { to: '/',            label: 'Dashboard' },
     { to: '/inventory',   label: 'Inventory' },
     { to: '/alerts',      label: 'Alerts' },
     { to: '/history',     label: 'History' },
     { to: '/analytics',   label: 'Analytics' },
-    { to: '/zone-config', label: 'Zone Config' },
+    ...(isOwner ? [{ to: '/zone-config', label: 'Zone Config' }] : []),
+    { to: '/profile',     label: 'Profile Management' },
   ];
 
   return (
@@ -361,7 +365,14 @@ function App() {
                       <Route path="/alerts"     element={<Alerts />} />
                       <Route path="/history"    element={<History />} />
                       <Route path="/analytics"  element={<Analytics />} />
-                      <Route path="/zone-config" element={<ZoneConfig />} />
+                      <Route 
+                        path="/zone-config" 
+                        element={user?.user_metadata?.role === 'owner' ? <ZoneConfig /> : <Navigate to="/" replace />} 
+                      />
+                      <Route 
+                        path="/profile" 
+                        element={<ProfileManagement user={user} />} 
+                      />
                       <Route path="*"           element={<Navigate to="/" replace />} />
                     </Routes>
                   </div>

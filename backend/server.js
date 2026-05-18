@@ -157,6 +157,79 @@ app.get('/api/auth/me', verifyToken, async (req, res) => {
   }
 });
 
+// UPDATE PROFILE (Full Name only)
+app.patch('/api/auth/profile', verifyToken, async (req, res) => {
+  try {
+    const { full_name } = req.body;
+    if (!full_name || full_name.trim() === '') {
+      return res.status(400).json({ error: 'Full name is required' });
+    }
+
+    // 1. Update auth.users (user_metadata)
+    const { data: userData, error: authError } = await supabase.auth.admin.updateUserById(req.user.id, {
+      user_metadata: { ...req.user.user_metadata, full_name: full_name }
+    });
+    if (authError) throw authError;
+
+    // 2. Update profiles table
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({ full_name: full_name })
+      .eq('id', req.user.id);
+    if (profileError) throw profileError;
+
+    res.json({ success: true, user: userData.user, message: 'Profile updated successfully' });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========== USER MANAGEMENT (OWNER ONLY) ==========
+
+// GET all users
+app.get('/api/users', verifyToken, async (req, res) => {
+  try {
+    if (req.user.user_metadata?.role !== 'owner') {
+      return res.status(403).json({ error: 'Forbidden: Store Owners only' });
+    }
+    const { data, error } = await supabase.auth.admin.listUsers();
+    if (error) throw error;
+    res.json(data.users);
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// DELETE a user
+app.delete('/api/users/:id', verifyToken, async (req, res) => {
+  try {
+    if (req.user.user_metadata?.role !== 'owner') {
+      return res.status(403).json({ error: 'Forbidden: Store Owners only' });
+    }
+    const { id } = req.params;
+    
+    // Prevent owner from deleting themselves
+    if (req.user.id === id) {
+      return res.status(400).json({ error: 'Cannot delete your own account' });
+    }
+
+    // Supabase often throws a foreign key constraint error if we don't delete the profile first (if no CASCADE)
+    const { error: profileError } = await supabase.from('profiles').delete().eq('id', id);
+    if (profileError) {
+      console.error('Warning: Error deleting from profiles table:', profileError);
+    }
+
+    const { data, error } = await supabase.auth.admin.deleteUser(id);
+    if (error) throw error;
+    res.json({ success: true, message: 'User deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting user:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // ========== PROTECTED ROUTES ==========
 
 // GET all products
@@ -444,7 +517,7 @@ app.post('/api/products/:id/restock', verifyToken, async (req, res) => {
       event_type: 'restock',
       stock_before: product.current_stock,
       stock_after: newStock,
-      details: `Restocked ${quantity} units`
+      details: `[${product.name}] Restocked ${quantity} units`
     });
 
     await supabase
@@ -498,7 +571,7 @@ app.put('/api/products/:id/stock', verifyToken, async (req, res) => {
       event_type: eventType,
       stock_before: oldStock,
       stock_after: current_stock,
-      details: current_stock < oldStock ? 'Stock reduced via UI' : 'Stock added via UI'
+      details: `[${product.name}] ${current_stock < oldStock ? 'Stock reduced via UI' : 'Stock added via UI'}`
     });
 
     if (current_stock > product.threshold) {

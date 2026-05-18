@@ -154,6 +154,17 @@ export const logout = () => {
   return axios.post(`${BASE_URL}/auth/logout`);
 };
 
+// ========== USER MANAGEMENT ENDPOINTS ==========
+
+// Get all users (Owner only)
+export const getUsers = () => api.get('/users');
+
+// Delete a user (Owner only)
+export const deleteUser = (id) => api.delete(`/users/${id}`);
+
+// Update current user's profile (Any authenticated user)
+export const updateProfile = (full_name) => api.patch('/auth/profile', { full_name });
+
 // ========== HELPER FUNCTIONS ==========
 
 // Check if user is authenticated

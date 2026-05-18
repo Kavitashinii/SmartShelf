@@ -39,7 +39,7 @@ const Badge = ({ type }) => {
 
   const getLabel = () => {
     switch(type) {
-      case 'remove': return 'REMOVED';
+      case 'remove': return 'PURCHASED';
       case 'restock':
       case 'add': return 'RESTOCKED';
       case 'reduce':
@@ -182,7 +182,7 @@ export default function History() {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: T.muted }}>
-                {['Product', 'Event Type', 'Stock Before', 'Stock After', 'Timestamp'].map(header => (
+                {['Product', 'Zone', 'Event Type', 'Stock Before', 'Stock After', 'Timestamp'].map(header => (
                   <th key={header} style={{
                     padding: '14px 16px',
                     textAlign: 'left',
@@ -211,7 +211,11 @@ export default function History() {
                   onMouseLeave={e => e.currentTarget.style.background = T.card}
                 >
                   <td style={{ padding: '13px 16px', fontWeight: 600, color: T.text }}>
-                    {event.products?.name ?? `Product #${event.product_id}`}
+                    {event.details?.match(/^\[(.*?)\]/)?.[1] || event.products?.name || `Product #${event.product_id}`}
+                  </td>
+
+                  <td style={{ padding: '13px 16px', color: T.sub, fontSize: 13 }}>
+                    {event.zone_id ? `Zone ${event.zone_id}` : '-'}
                   </td>
 
                   <td style={{ padding: '13px 16px' }}>

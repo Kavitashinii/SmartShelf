@@ -56,6 +56,26 @@ const Input = ({ label, ...props }) => (
   </div>
 );
 
+const Select = ({ label, options, ...props }) => (
+  <div style={{ marginBottom: 18 }}>
+    <label style={{
+      display: 'block', fontSize: 11, fontWeight: 700, color: C.sub, marginBottom: 6, letterSpacing: 1, textTransform: 'uppercase',
+    }}>
+      {label}
+    </label>
+    <select
+      {...props}
+      style={{
+        width: '100%', background: '#fff', border: `1px solid ${C.border}`, borderRadius: 10, padding: '12px 14px', fontSize: 14, color: C.text, outline: 'none', transition: 'all 0.2s ease', cursor: 'pointer'
+      }}
+      onFocus={(e) => { e.target.style.border = `1px solid ${C.blue}`; e.target.style.boxShadow = `0 0 0 3px ${C.blue}22`; }}
+      onBlur={(e) => { e.target.style.border = `1px solid ${C.border}`; e.target.style.boxShadow = 'none'; }}
+    >
+      {options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+    </select>
+  </div>
+);
+
 export default function Signup() {
   const navigate = useNavigate();
 
@@ -63,6 +83,7 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [role, setRole] = useState('owner');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -78,7 +99,7 @@ export default function Signup() {
     setError('');
 
     try {
-      await signup(email, password, fullName, 'staff');
+      await signup(email, password, fullName, role);
       navigate('/login');
     } catch (err) {
       setError(err.response?.data?.error || 'Signup failed');
@@ -172,6 +193,16 @@ export default function Signup() {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
+          />
+
+          <Select
+            label="Account Type"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            options={[
+              { value: 'owner', label: 'Store Owner (Full Access)' },
+              { value: 'staff', label: 'Staff (Limited Access)' }
+            ]}
           />
 
           <button

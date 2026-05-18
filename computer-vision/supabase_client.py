@@ -119,7 +119,7 @@ class SupabaseClient:
                     event_type=event_type,
                     stock_before=old_stock,
                     stock_after=new_stock,
-                    details=f"Stock updated from {old_stock} to {new_stock}"
+                    details=f"[{product_name}] Stock updated from {old_stock} to {new_stock}"
                 )
                 
                 if log_result:
