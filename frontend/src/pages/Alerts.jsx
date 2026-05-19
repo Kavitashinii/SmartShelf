@@ -2,26 +2,25 @@
 import { useEffect, useState } from 'react';
 import { getAlerts } from '../api/api';
 
-/* ─── Design Tokens ─── */
+/* ─── Premium Solid Minimalist Theme ─── */
 const T = {
-  bg: '#f4f6f8',
-  card: '#ffffff',
-  border: '#e5e7eb',
-  text: '#111827',
-  sub: '#6b7280',
-
-  red: '#ef4444',
-  red: '#ef4444',
-  green: '#10b981',
-  blue: '#3b82f6',
+  card:   '#ffffff',
+  text:   '#0f172a',
+  sub:    '#475569',
+  border: '#e2e8f0',
+  muted:  '#f1f5f9',
+  
+  green:  '#047857',
+  red:    '#b91c1c',
+  blue:   '#1d4ed8',
+  amber:  '#b45309',
+  violet: '#6d28d9',
 };
 
 /* ─── Helpers ─── */
 const parseDate = (d) => {
   if (!d) return new Date();
   let s = String(d);
-  // Postgres timestamp without time zone strips the Z, meaning JS parses it as local time.
-  // We explicitly append Z to treat the database string as UTC.
   if (s.includes('T') && !s.endsWith('Z') && !s.match(/[+-]\d{2}:?\d{2}$/)) {
     s += 'Z';
   }
@@ -32,11 +31,12 @@ const parseDate = (d) => {
 const Badge = ({ color, children }) => (
   <span style={{
     fontSize: 11,
-    fontWeight: 600,
+    fontWeight: 700,
     padding: '4px 10px',
-    borderRadius: 999,
+    borderRadius: 6,
     background: color + '15',
     color: color,
+    letterSpacing: 0.5,
   }}>
     {children}
   </span>
@@ -53,52 +53,62 @@ const ActiveAlertCard = ({ alert, product }) => {
       background: T.card,
       border: `1px solid ${T.border}`,
       borderLeft: `4px solid ${T.red}`,
-      borderRadius: 14,
-      padding: 18,
+      borderRadius: 16,
+      padding: 24,
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 10px 15px -5px rgba(0,0,0,0.02)',
+      transition: 'transform 0.2s, box-shadow 0.2s',
+    }}
+    onMouseEnter={e => {
+      e.currentTarget.style.transform = 'translateY(-2px)';
+      e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.05), 0 20px 25px -5px rgba(0,0,0,0.05)';
+    }}
+    onMouseLeave={e => {
+      e.currentTarget.style.transform = 'none';
+      e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.04), 0 10px 15px -5px rgba(0,0,0,0.02)';
     }}>
-      <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: T.text }}>
-          {product.name || `Product ${alert.product_id}`}
+      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <div>
+          <div style={{ fontSize: 15, fontWeight: 700, color: T.text, marginBottom: 4 }}>
+            {product.name || `Product ${alert.product_id}`}
+          </div>
+          <div style={{ fontSize: 13, color: T.sub, fontWeight: 500 }}>
+            Zone {product.zone_id || '-'}
+          </div>
         </div>
-        <div style={{ fontSize: 12, color: T.sub }}>
-          Zone {product.zone_id || '-'}
-        </div>
+        <Badge color={T.red}>ACTION REQUIRED</Badge>
       </div>
 
       {/* Progress */}
-      <div style={{ marginBottom: 10 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-          <span style={{ color: T.sub }}>Stock</span>
-          <span style={{ fontWeight: 600, color: T.red }}>
-            {product.current_stock} / {product.threshold}
+      <div style={{ marginBottom: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 8, fontWeight: 600 }}>
+          <span style={{ color: T.sub }}>Stock Level</span>
+          <span style={{ color: T.red }}>
+            {product.current_stock} / {product.threshold} min
           </span>
         </div>
 
         <div style={{
-          height: 5,
+          height: 6,
           borderRadius: 99,
-          background: '#f1f1f1',
-          marginTop: 6,
+          background: T.muted,
           overflow: 'hidden'
         }}>
           <div style={{
             width: `${pct}%`,
             height: '100%',
             background: T.red,
+            transition: 'width 0.6s ease'
           }} />
         </div>
       </div>
 
       <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        fontSize: 11,
-        color: T.sub
+        fontSize: 12,
+        color: T.sub,
+        fontFamily: 'JetBrains Mono, monospace',
+        fontWeight: 500,
       }}>
-        <span>
-          {parseDate(alert.created_at).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' })}
-        </span>
-        <Badge color={T.red}>Pending</Badge>
+        Reported: {parseDate(alert.created_at).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' })}
       </div>
     </div>
   );
@@ -109,40 +119,45 @@ const ResolvedCard = ({ alert, product }) => (
   <div style={{
     background: T.card,
     border: `1px solid ${T.border}`,
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 16,
+    padding: '16px 24px',
     display: 'flex',
     justifyContent: 'space-between',
-    alignItems: 'center'
+    alignItems: 'center',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
   }}>
     <div>
-      <div style={{ fontSize: 13, fontWeight: 600 }}>
+      <div style={{ fontSize: 14, fontWeight: 700, color: T.text, marginBottom: 4 }}>
         {product.name || `Product ${alert.product_id}`}
       </div>
-      <div style={{ fontSize: 11, color: T.sub }}>
+      <div style={{ fontSize: 12, color: T.sub, fontWeight: 500 }}>
         Zone {product.zone_id || '-'} • Resolved {parseDate(alert.resolved_at).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' })}
       </div>
     </div>
 
-    <Badge color={T.green}>Resolved</Badge>
+    <Badge color={T.green}>RESOLVED</Badge>
   </div>
 );
 
 /* ─── Summary ─── */
 const Summary = ({ active, resolved }) => (
-  <div style={{ display: 'flex', gap: 14, marginBottom: 24 }}>
+  <div style={{ display: 'flex', gap: 20, marginBottom: 32 }}>
     <div style={{
       flex: 1,
       background: T.card,
       border: `1px solid ${T.border}`,
-      borderRadius: 14,
-      padding: 16
+      borderTop: `4px solid ${active > 0 ? T.red : T.green}`,
+      borderRadius: 16,
+      padding: 24,
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
     }}>
-      <div style={{ fontSize: 12, color: T.sub }}>Active Alerts</div>
+      <div style={{ fontSize: 13, color: T.sub, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Active Alerts</div>
       <div style={{
-        fontSize: 28,
+        fontSize: 42,
         fontWeight: 700,
-        color: active > 0 ? T.red : T.green
+        color: active > 0 ? T.red : T.text,
+        fontFamily: 'JetBrains Mono, monospace',
+        lineHeight: 1
       }}>
         {active}
       </div>
@@ -152,14 +167,18 @@ const Summary = ({ active, resolved }) => (
       flex: 1,
       background: T.card,
       border: `1px solid ${T.border}`,
-      borderRadius: 14,
-      padding: 16
+      borderTop: `4px solid ${T.blue}`,
+      borderRadius: 16,
+      padding: 24,
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
     }}>
-      <div style={{ fontSize: 12, color: T.sub }}>Resolved</div>
+      <div style={{ fontSize: 13, color: T.sub, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Resolved</div>
       <div style={{
-        fontSize: 28,
+        fontSize: 42,
         fontWeight: 700,
-        color: T.blue
+        color: T.text,
+        fontFamily: 'JetBrains Mono, monospace',
+        lineHeight: 1
       }}>
         {resolved}
       </div>
@@ -171,21 +190,30 @@ const Summary = ({ active, resolved }) => (
 const Tabs = ({ tab, setTab }) => (
   <div style={{
     display: 'flex',
-    gap: 10,
-    marginBottom: 20
+    gap: 8,
+    marginBottom: 24,
+    background: T.card,
+    padding: 6,
+    borderRadius: 12,
+    border: `1px solid ${T.border}`,
+    display: 'inline-flex'
   }}>
     {['Active', 'Resolved'].map(t => (
       <button
         key={t}
         onClick={() => setTab(t)}
         style={{
-          padding: '8px 16px',
+          padding: '8px 20px',
           borderRadius: 8,
           border: 'none',
           cursor: 'pointer',
           fontWeight: 600,
-          background: tab === t ? T.blue : '#e5e7eb',
-          color: tab === t ? '#fff' : T.sub
+          fontSize: 13,
+          fontFamily: 'Plus Jakarta Sans, sans-serif',
+          background: tab === t ? T.blue : 'transparent',
+          color: tab === t ? '#fff' : T.sub,
+          transition: 'all 0.2s ease',
+          boxShadow: tab === t ? '0 2px 4px rgba(29, 78, 216, 0.2)' : 'none'
         }}
       >
         {t}
@@ -236,20 +264,35 @@ export default function Alerts() {
   }, []);
 
   if (loading) {
-    return <div style={{ padding: 40 }}>Loading...</div>;
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{
+            border: `3px solid ${T.border}`,
+            borderTop: `3px solid ${T.blue}`,
+            borderRadius: '50%',
+            width: 32,
+            height: 32,
+            animation: 'spin 1s linear infinite',
+            margin: '0 auto 16px',
+          }} />
+          <p style={{ color: T.sub, fontSize: 14, fontWeight: 500 }}>Loading alerts...</p>
+        </div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
   }
 
   return (
     <div style={{
-      padding: 24,
-      fontFamily: 'Inter, sans-serif'
+      fontFamily: 'Plus Jakarta Sans, sans-serif'
     }}>
 
       {/* Header */}
-      <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700 }}>Alerts</h1>
-        <p style={{ fontSize: 13, color: T.sub }}>
-          Monitor low stock activity
+      <div style={{ marginBottom: 32 }}>
+        <h1 style={{ fontSize: 32, fontWeight: 800, color: T.text, letterSpacing: '-0.5px' }}>Alerts</h1>
+        <p style={{ fontSize: 14, color: T.sub, marginTop: 8, fontWeight: 500 }}>
+          Monitor low stock activity and resolve pending issues
         </p>
       </div>
 
@@ -263,12 +306,21 @@ export default function Alerts() {
       {/* Active */}
       {tab === 'Active' && (
         alerts.active.length === 0 ? (
-          <div style={{ color: T.sub }}>No active alerts</div>
+          <div style={{
+            textAlign: 'center',
+            padding: '60px 24px',
+            background: T.card,
+            border: `1px solid ${T.border}`,
+            borderRadius: 16,
+          }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 8 }}>No active alerts</div>
+            <div style={{ color: T.sub, fontSize: 14, fontWeight: 500 }}>All products are currently stocked above their thresholds.</div>
+          </div>
         ) : (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(2,1fr)',
-            gap: 14
+            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gap: 20
           }}>
             {alerts.active.map(a => (
               <ActiveAlertCard key={a.id} alert={a} product={a.products || {}} />
@@ -280,9 +332,18 @@ export default function Alerts() {
       {/* Resolved */}
       {tab === 'Resolved' && (
         alerts.resolved.length === 0 ? (
-          <div style={{ color: T.sub }}>No history</div>
+          <div style={{
+            textAlign: 'center',
+            padding: '60px 24px',
+            background: T.card,
+            border: `1px solid ${T.border}`,
+            borderRadius: 16,
+          }}>
+            <div style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 8 }}>No resolved alerts</div>
+            <div style={{ color: T.sub, fontSize: 14, fontWeight: 500 }}>You haven't resolved any alerts yet.</div>
+          </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {alerts.resolved.map(a => (
               <ResolvedCard key={a.id} alert={a} product={a.products || {}} />
             ))}

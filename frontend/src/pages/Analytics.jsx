@@ -13,33 +13,32 @@ import {
    DESIGN TOKENS
 ───────────────────────────────────────── */
 const T = {
-  page:    '#f4f6f9',
-  card:    '#ffffff',
-  text:    '#111827',
-  sub:     '#6b7280',
-  border:  '#e5e7eb',
-  muted:   '#f9fafb',
-  hover:   '#f3f4f6',
+  card: '#ffffff',
+  text: '#0f172a',
+  sub: '#475569',
+  border: '#e2e8f0',
+  muted: '#f1f5f9',
+  hover: '#f8fafc',
 
-  blue:    '#1d4ed8',
-  blueSoft:'#eff6ff',
-  green:   '#15803d',
-  greenSoft:'#f0fdf4',
-  red:     '#b91c1c',
-  redSoft: '#fef2f2',
-  amber:   '#b45309',
-  amberSoft:'#fffbeb',
-  purple:  '#6d28d9',
-  teal:    '#0f766e',
+  blue: '#1d4ed8',
+  blueSoft: '#1d4ed815',
+  green: '#047857',
+  greenSoft: '#04785715',
+  red: '#b91c1c',
+  redSoft: '#b91c1c15',
+  amber: '#b45309',
+  amberSoft: '#b4530915',
+  purple: '#6d28d9',
+  teal: '#0f766e',
 };
 
 const PIE_COLORS = [T.blue, T.teal, T.purple, T.amber, T.green, T.red];
 
 const TABS = [
-  { id: 'peak',      label: 'Peak Hours',         desc: 'When is the store busiest?' },
-  { id: 'products',  label: 'Product Performance', desc: 'What sells most?' },
-  { id: 'forecast',  label: 'Demand Forecast',     desc: 'What to restock next?' },
-  { id: 'velocity',  label: 'Stock Velocity',      desc: 'What\'s running out fast?' },
+  { id: 'peak', label: 'Peak Hours', desc: 'When is the store busiest?' },
+  { id: 'products', label: 'Product Performance', desc: 'What sells most?' },
+  { id: 'forecast', label: 'Demand Forecast', desc: 'What to restock next?' },
+  { id: 'velocity', label: 'Stock Velocity', desc: 'What\'s running out fast?' },
 ];
 
 /* ─────────────────────────────────────────
@@ -52,8 +51,8 @@ const parseDate = (d) => {
   return new Date(s);
 };
 
-const getDayName  = (i) => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i];
-const fmt         = (n) => Number(n).toLocaleString();
+const getDayName = (i) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i];
+const fmt = (n) => Number(n).toLocaleString();
 
 /* ─────────────────────────────────────────
    K-MEANS
@@ -79,16 +78,16 @@ function kMeans(points, k = 3, maxIter = 100) {
 }
 
 function classifyCluster(val) {
-  if (val <= 0.5) return { label: 'Low',    color: T.green,  action: 'Restock Window'   };
-  if (val <= 1.5) return { label: 'Medium', color: T.amber,  action: 'Standard Staffing' };
-  return              { label: 'High',   color: T.red,    action: 'Max Staffing'      };
+  if (val <= 0.5) return { label: 'Low', color: T.green, action: 'Restock Window' };
+  if (val <= 1.5) return { label: 'Medium', color: T.amber, action: 'Standard Staffing' };
+  return { label: 'High', color: T.red, action: 'Max Staffing' };
 }
 
 /* ─────────────────────────────────────────
    SHARED UI PRIMITIVES
 ───────────────────────────────────────── */
 const Card = ({ children, style = {} }) => (
-  <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 24, ...style }}>
+  <div style={{ background: T.card, border: `1px solid ${T.border}`, borderRadius: 16, padding: 24, boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 10px 15px -5px rgba(0,0,0,0.02)', ...style }}>
     {children}
   </div>
 );
@@ -109,14 +108,14 @@ const Badge = ({ children, color = T.blue, bg }) => (
 
 const StatCard = ({ label, value, color, sub }) => (
   <div style={{
-    background: T.card, border: `1px solid ${T.border}`, borderRadius: 14,
-    padding: '20px 24px', borderTop: `4px solid ${color}`,
+    background: T.card, border: `1px solid ${T.border}`, borderRadius: 16,
+    padding: '24px', borderTop: `4px solid ${color}`, boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
   }}>
-    <div style={{ fontSize: 14, color: T.sub, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+    <div style={{ fontSize: 13, color: T.sub, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 8 }}>
       {label}
     </div>
-    <div style={{ fontSize: 34, fontWeight: 800, color, lineHeight: 1 }}>{value}</div>
-    {sub && <div style={{ fontSize: 13, color: T.sub, marginTop: 8 }}>{sub}</div>}
+    <div style={{ fontSize: 36, fontWeight: 800, color, lineHeight: 1, fontFamily: 'JetBrains Mono, monospace' }}>{value}</div>
+    {sub && <div style={{ fontSize: 13, color: T.sub, marginTop: 8, fontWeight: 500 }}>{sub}</div>}
   </div>
 );
 
@@ -142,19 +141,19 @@ const tt = {
 ───────────────────────────────────────── */
 function hmColor(v, max) {
   const t = max > 0 ? v / max : 0;
-  if (t === 0)    return { bg: T.muted,   txt: T.sub };
-  if (t < 0.33)  return { bg: '#dbeafe', txt: '#1e40af' };
-  if (t < 0.66)  return { bg: '#93c5fd', txt: '#1e3a8a' };
-  return              { bg: '#1d4ed8', txt: '#fff' };
+  if (t === 0) return { bg: T.muted, txt: T.sub };
+  if (t < 0.33) return { bg: '#dbeafe', txt: '#1e40af' };
+  if (t < 0.66) return { bg: '#93c5fd', txt: '#1e3a8a' };
+  return { bg: '#1d4ed8', txt: '#fff' };
 }
 
 /* ─────────────────────────────────────────
    HEATMAP COMPONENT
 ───────────────────────────────────────── */
 function HeatmapGrid({ data }) {
-  const HOURS   = ['6am','7am','8am','9am','10am','11am','12pm','1pm','2pm','3pm','4pm','5pm','6pm','7pm','8pm','9pm','10pm','11pm'];
-  const HOUR_NS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23];
-  const DAYS    = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const HOURS = ['6am', '7am', '8am', '9am', '10am', '11am', '12pm', '1pm', '2pm', '3pm', '4pm', '5pm', '6pm', '7pm', '8pm', '9pm', '10pm', '11pm'];
+  const HOUR_NS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   const maxV = Math.max(...(data || []).map(d => d.count), 1);
 
@@ -168,8 +167,8 @@ function HeatmapGrid({ data }) {
             <div style={{ fontSize: 13, color: T.sub, display: 'flex', alignItems: 'center', paddingRight: 8, justifyContent: 'flex-end' }}>{dayName}</div>
             {HOUR_NS.map(h => {
               const cell = (data || []).find(d => d.day === dayIdx && d.hour === h);
-              const v    = cell ? cell.count : 0;
-              const c    = hmColor(v, maxV);
+              const v = cell ? cell.count : 0;
+              const c = hmColor(v, maxV);
               return (
                 <div key={h} title={`${dayName} ${h}:00 — ${v} interactions`} style={{
                   background: c.bg, color: c.txt, borderRadius: 4, height: 28,
@@ -183,7 +182,7 @@ function HeatmapGrid({ data }) {
       </div>
       <div style={{ display: 'flex', gap: 14, marginTop: 12, fontSize: 13, color: T.sub, alignItems: 'center' }}>
         <span>Traffic:</span>
-        {[ { bg: T.muted, label: 'None' }, { bg: '#dbeafe', label: 'Low' }, { bg: '#93c5fd', label: 'Med' }, { bg: '#1d4ed8', label: 'High' } ].map(l => (
+        {[{ bg: T.muted, label: 'None' }, { bg: '#dbeafe', label: 'Low' }, { bg: '#93c5fd', label: 'Med' }, { bg: '#1d4ed8', label: 'High' }].map(l => (
           <span key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ width: 16, height: 16, background: l.bg, borderRadius: 4, display: 'inline-block', border: `1px solid ${T.border}` }} />{l.label}
           </span>
@@ -219,7 +218,7 @@ function exportToPDF(data, filterDate) {
   if (filterDate === 'all') dateLabel = 'All Time';
   else if (filterDate === 'last7') dateLabel = 'Last 7 Days';
   else if (filterDate === 'last30') dateLabel = 'Last 30 Days';
-  
+
   const now = new Date().toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' });
 
   const urgentHTML = urgencyList?.length
@@ -235,7 +234,7 @@ function exportToPDF(data, filterDate) {
 
   const productsHTML = (sortedProducts || []).slice(0, 15).map((p, i) => {
     const stockColor = p.stock <= p.threshold ? '#b91c1c' : '#111827';
-    const riskColor  = p.risk > 5 ? '#b45309' : '#6b7280';
+    const riskColor = p.risk > 5 ? '#b45309' : '#6b7280';
     return `<tr style="${i % 2 === 0 ? 'background:#f9fafb' : ''}">
       <td>${i + 1}</td>
       <td>${p.name}</td>
@@ -248,7 +247,7 @@ function exportToPDF(data, filterDate) {
 
   const clusterHTML = (hourClusters || []).map(c => {
     const clrMap = { 'Max Staffing': '#b91c1c', 'Restock Window': '#15803d', 'Standard Staffing': '#b45309' };
-    const color  = clrMap[c.action] || '#6b7280';
+    const color = clrMap[c.action] || '#6b7280';
     return `<tr>
       <td style="color:${color};font-weight:700">${c.action}</td>
       <td style="color:#6b7280;font-size:12px">${c.hours.slice(0, 8).join(', ')}${c.hours.length > 8 ? '…' : ''}</td>
@@ -342,9 +341,9 @@ function exportToPDF(data, filterDate) {
     <tbody>${urgentHTML}</tbody>
   </table>
   ${urgencyList?.length
-    ? `<div class="insight"><strong>${urgencyList.length} product(s) need immediate restocking.</strong> High risk scores mean these products are selling faster than they are being replenished. Check zones immediately.</div>`
-    : `<div class="insight" style="background:#f0fdf4;border-color:#15803d;color:#15803d;">All products are well stocked. No urgent action needed.</div>`
-  }
+      ? `<div class="insight"><strong>${urgencyList.length} product(s) need immediate restocking.</strong> High risk scores mean these products are selling faster than they are being replenished. Check zones immediately.</div>`
+      : `<div class="insight" style="background:#f0fdf4;border-color:#15803d;color:#15803d;">All products are well stocked. No urgent action needed.</div>`
+    }
 </div>
 
 <!-- PEAK HOURS / STAFFING -->
@@ -364,8 +363,7 @@ function exportToPDF(data, filterDate) {
   <div class="section-sub">AI-driven projection based on historical 30-day trends and top product velocity.</div>
   <div class="insight">${forecastInsight || 'Not enough data for forecasting. More event history needed.'}</div>
   <div style="margin-top:16px;font-size:13px;color:#374151;">
-    <strong>Next 7-Day Store-wide Projection:</strong> Expecting roughly <strong>${
-      sevenDayForecast ? Math.round(sevenDayForecast.reduce((s, d) => s + d.projected, 0)) : 0
+    <strong>Next 7-Day Store-wide Projection:</strong> Expecting roughly <strong>${sevenDayForecast ? Math.round(sevenDayForecast.reduce((s, d) => s + d.projected, 0)) : 0
     }</strong> total customer interactions next week based on recent patterns.
   </div>
 </div>
@@ -387,7 +385,7 @@ function exportToPDF(data, filterDate) {
   <div class="section-sub">How fast items are leaving the shelves daily vs their current stock levels.</div>
   <table>
     <thead><tr><th>Product</th><th>Zone</th><th>Stock Level</th><th>Daily Velocity</th><th>Total Interactions</th></tr></thead>
-    <tbody>${velocityData?.map(v => `<tr><td>${v.name}</td><td>Zone ${velocityData.find(s=>s.name===v.name)?.zone || '?'}</td><td>${v.x}</td><td>${v.y} / day</td><td>${v.z/50}</td></tr>`).join('') || '<tr><td colspan="5">No velocity data available.</td></tr>'}</tbody>
+    <tbody>${velocityData?.map(v => `<tr><td>${v.name}</td><td>Zone ${velocityData.find(s => s.name === v.name)?.zone || '?'}</td><td>${v.x}</td><td>${v.y} / day</td><td>${v.z / 50}</td></tr>`).join('') || '<tr><td colspan="5">No velocity data available.</td></tr>'}</tbody>
   </table>
 </div>
 
@@ -405,10 +403,10 @@ function exportToPDF(data, filterDate) {
 </body>
 </html>`;
 
-  const blob   = new Blob([html], { type: 'text/html' });
-  const url    = URL.createObjectURL(blob);
+  const blob = new Blob([html], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
   window.open(url, '_blank', 'noopener,noreferrer');
-  
+
   // Revoke the URL after a delay to ensure the new tab had time to load it
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
@@ -419,13 +417,13 @@ function exportToPDF(data, filterDate) {
 export default function Analytics() {
   const getTodayMYT = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
 
-  const [dateMode,   setDateMode]   = useState('single');
+  const [dateMode, setDateMode] = useState('single');
   const [filterDate, setFilterDate] = useState(getTodayMYT());
-  const [allEvents,  setAllEvents]  = useState([]);
-  const [zones,      setZones]      = useState([]);
-  const [sortBy,     setSortBy]     = useState('risk');
-  const [activeTab,  setActiveTab]  = useState('peak');
-  const [exporting,  setExporting]  = useState(false);
+  const [allEvents, setAllEvents] = useState([]);
+  const [zones, setZones] = useState([]);
+  const [sortBy, setSortBy] = useState('risk');
+  const [activeTab, setActiveTab] = useState('peak');
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     Promise.all([getEvents(), getZones()]).then(([eventsRes, zonesRes]) => {
@@ -453,7 +451,7 @@ export default function Analytics() {
 
     let targetDates = null;
     const allSorted = [...new Set(allEvents.map(x => parseDate(x.timestamp).toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' })))].sort();
-    
+
     if (filterDate === 'last7' || filterDate === 'last30') {
       const limit = filterDate === 'last7' ? 7 : 30;
       targetDates = new Set(allSorted.slice(-limit));
@@ -468,18 +466,18 @@ export default function Analytics() {
       return dStr === filterDate;
     });
 
-    const removals   = filtered.filter(e => e.event_type === 'remove' || e.event_type === 'reduce');
+    const removals = filtered.filter(e => e.event_type === 'remove' || e.event_type === 'reduce');
     const totalSales = removals.reduce((sum, e) => sum + Math.max(1, e.stock_before - e.stock_after), 0);
 
     /* ── 1. Peak Hours ── */
-    const hData       = Array.from({ length: 24 }, (_, i) => ({ hour: i, count: 0 }));
-    const dowDataMap  = { 0:0,1:0,2:0,3:0,4:0,5:0,6:0 };
-    const heatmapMap  = {};
+    const hData = Array.from({ length: 24 }, (_, i) => ({ hour: i, count: 0 }));
+    const dowDataMap = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+    const heatmapMap = {};
 
     removals.forEach(e => {
-      const d     = new Date(parseDate(e.timestamp).toLocaleString('en-US', { timeZone: 'Asia/Kuala_Lumpur' }));
-      const h     = d.getHours();
-      const day   = d.getDay();
+      const d = new Date(parseDate(e.timestamp).toLocaleString('en-US', { timeZone: 'Asia/Kuala_Lumpur' }));
+      const h = d.getHours();
+      const day = d.getDay();
       const count = Math.max(1, e.stock_before - e.stock_after);
       hData[h].count += count;
       dowDataMap[day] += count;
@@ -493,15 +491,15 @@ export default function Analytics() {
         heatmapData.push({ day, hour, count: heatmapMap[`${day}-${hour}`] || 0 });
 
     const maxCount = Math.max(...hData.map(h => h.count), 1);
-    const norm     = hData.map(h => (h.count / maxCount) * 3);
+    const norm = hData.map(h => (h.count / maxCount) * 3);
     const clusters = kMeans(norm, 3);
-    const means    = [0,1,2].map(ci => {
+    const means = [0, 1, 2].map(ci => {
       const m = norm.filter((_, i) => clusters[i] === ci);
-      return m.length ? m.reduce((a,b)=>a+b,0)/m.length : 0;
+      return m.length ? m.reduce((a, b) => a + b, 0) / m.length : 0;
     });
 
-    const hourData    = hData.map((h, i) => ({ ...h, label: `${h.hour}:00`, ...classifyCluster(means[clusters[i]]) }));
-    const actionMap   = {};
+    const hourData = hData.map((h, i) => ({ ...h, label: `${h.hour}:00`, ...classifyCluster(means[clusters[i]]) }));
+    const actionMap = {};
     hourData.forEach(h => {
       if (!actionMap[h.action]) actionMap[h.action] = [];
       actionMap[h.action].push(`${h.hour}:00`);
@@ -510,15 +508,15 @@ export default function Analytics() {
     const dayOfWeekData = Object.keys(dowDataMap).map(k => ({ day: getDayName(parseInt(k)), count: dowDataMap[k] }));
 
     /* ── 2. Products ── */
-    const pMap      = {};
-    const zoneMap   = {};
+    const pMap = {};
+    const zoneMap = {};
     let returnCount = 0;
-    let takeCount   = removals.length;
+    let takeCount = removals.length;
 
     filtered.forEach(e => {
-      const zId   = e.zone_id || 'Unknown';
-      const name  = e.details?.match(/^\[(.*?)\]/)?.[1] || e.products?.name || `Product #${e.product_id}`;
-      const diff  = Math.abs(e.stock_before - e.stock_after);
+      const zId = e.zone_id || 'Unknown';
+      const name = e.details?.match(/^\[(.*?)\]/)?.[1] || e.products?.name || `Product #${e.product_id}`;
+      const diff = Math.abs(e.stock_before - e.stock_after);
 
       if (!pMap[name]) pMap[name] = { id: name, name, frequency: 0, zone: zId, velocity: 0 };
 
@@ -531,21 +529,21 @@ export default function Analytics() {
     });
 
     const stats = Object.values(pMap).map(p => {
-      const zData     = zones.find(z => z.name === p.name || z.id === p.zone);
-      const stock     = zData ? zData.stock     : 0;
+      const zData = zones.find(z => z.name === p.name || z.id === p.zone);
+      const stock = zData ? zData.stock : 0;
       const threshold = zData ? zData.threshold : 5;
-      const risk      = stock > 0 ? (p.frequency / stock).toFixed(2) : p.frequency > 0 ? 99 : 0;
+      const risk = stock > 0 ? (p.frequency / stock).toFixed(2) : p.frequency > 0 ? 99 : 0;
       return { ...p, stock, risk: parseFloat(risk), threshold };
     });
 
     const sortedProducts = [...stats].sort((a, b) => {
       if (sortBy === 'frequency') return b.frequency - a.frequency;
-      if (sortBy === 'stock')     return a.stock - b.stock;
+      if (sortBy === 'stock') return a.stock - b.stock;
       return b.risk - a.risk;
     });
 
-    const urgencyList = sortedProducts.filter(p => p.stock <= p.threshold).sort((a,b) => b.risk - a.risk).slice(0, 5);
-    const pieData     = Object.keys(zoneMap).map(z => ({ name: `Zone ${z}`, value: zoneMap[z] }));
+    const urgencyList = sortedProducts.filter(p => p.stock <= p.threshold).sort((a, b) => b.risk - a.risk).slice(0, 5);
+    const pieData = Object.keys(zoneMap).map(z => ({ name: `Zone ${z}`, value: zoneMap[z] }));
 
     /* ── 3. Forecast ── */
     const topProduct = sortedProducts[0];
@@ -559,7 +557,7 @@ export default function Analytics() {
     let totalLast7 = 0;
     const actual7 = [];
     last7Dates.forEach((dStr, i) => {
-      const c = allEvents.filter(e => 
+      const c = allEvents.filter(e =>
         (e.event_type === 'remove' || e.event_type === 'reduce') &&
         parseDate(e.timestamp).toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }) === dStr
       ).reduce((s, e) => s + Math.max(1, e.stock_before - e.stock_after), 0);
@@ -568,7 +566,7 @@ export default function Analytics() {
     });
 
     const avgLast7 = last7Dates.length ? totalLast7 / last7Dates.length : 0;
-    
+
     for (let i = 0; i < 7; i++) {
       sevenDayForecast.push({
         day: `Day +${i + 1}`,
@@ -581,7 +579,7 @@ export default function Analytics() {
     let total30Top = 0;
     if (topProduct) {
       last30Dates.forEach((dStr, i) => {
-        const c = allEvents.filter(e => 
+        const c = allEvents.filter(e =>
           (e.details?.match(/^\[(.*?)\]/)?.[1] || e.products?.name || `Product #${e.product_id}`) === topProduct.id &&
           (e.event_type === 'remove' || e.event_type === 'reduce') &&
           parseDate(e.timestamp).toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }) === dStr
@@ -606,13 +604,13 @@ export default function Analytics() {
     const daysCount = filterDate === 'all' ? allSorted.length : (targetDates ? targetDates.size : 1);
     const velocityData = stats.filter(s => s.frequency > 0).map(s => ({
       name: s.name,
-      x:    s.stock,
-      y:    parseFloat((s.frequency / Math.max(1, daysCount)).toFixed(1)),
-      z:    s.frequency * 50,
+      x: s.stock,
+      y: parseFloat((s.frequency / Math.max(1, daysCount)).toFixed(1)),
+      z: s.frequency * 50,
     }));
 
-    const returnRate      = takeCount > 0 ? ((returnCount / takeCount) * 100).toFixed(1) : 0;
-    const zoneActivityData = Object.keys(zoneMap).map(z => ({ zone: `Zone ${z}`, count: zoneMap[z] })).sort((a,b) => b.count - a.count);
+    const returnRate = takeCount > 0 ? ((returnCount / takeCount) * 100).toFixed(1) : 0;
+    const zoneActivityData = Object.keys(zoneMap).map(z => ({ zone: `Zone ${z}`, count: zoneMap[z] })).sort((a, b) => b.count - a.count);
 
     return {
       totalSales, heatmapData, dayOfWeekData, hourClusters,
@@ -645,7 +643,7 @@ export default function Analytics() {
   }
 
   const { totalSales, returnRate, urgencyList, sortedProducts, heatmapData, dayOfWeekData, hourClusters, sevenDayForecast, thirtyDayTrend, topProduct, forecastInsight, velocityData, zoneActivityData, pieData } = derived;
-  const maxDOW  = Math.max(...(dayOfWeekData || []).map(d => d.count), 1);
+  const maxDOW = Math.max(...(dayOfWeekData || []).map(d => d.count), 1);
   const maxZone = Math.max(...(zoneActivityData || []).map(z => z.count), 1);
 
   /* ─────────────────────────────────────
@@ -678,7 +676,7 @@ export default function Analytics() {
           </p>
         </div>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          
+
           <div style={{ display: 'flex', gap: 4, background: T.muted, padding: 4, borderRadius: 12, border: `1px solid ${T.border}` }}>
             <button
               className="date-tab"
@@ -787,9 +785,9 @@ export default function Analytics() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {hourClusters?.map((c, i) => {
                   const colorMap = { 'Max Staffing': T.red, 'Restock Window': T.green, 'Standard Staffing': T.amber };
-                  const bgMap    = { 'Max Staffing': T.redSoft, 'Restock Window': T.greenSoft, 'Standard Staffing': T.amberSoft };
-                  const color    = colorMap[c.action] || T.sub;
-                  const bg       = bgMap[c.action]    || T.muted;
+                  const bgMap = { 'Max Staffing': T.redSoft, 'Restock Window': T.greenSoft, 'Standard Staffing': T.amberSoft };
+                  const color = colorMap[c.action] || T.sub;
+                  const bg = bgMap[c.action] || T.muted;
                   return (
                     <div key={i} style={{ background: bg, borderRadius: 12, padding: '14px 18px', border: `1px solid ${color}30` }}>
                       <div style={{ fontWeight: 700, fontSize: 15, color, marginBottom: 6 }}>
@@ -923,7 +921,7 @@ export default function Analytics() {
       ══════════════════════════════ */}
       {activeTab === 'forecast' && (
         <div className="anim" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          
+
           <InsightBox color={T.teal}>
             <div style={{ fontSize: 16 }}>{forecastInsight}</div>
           </InsightBox>
@@ -943,7 +941,7 @@ export default function Analytics() {
                   <YAxis tick={{ fill: T.sub, fontSize: 13 }} tickLine={false} axisLine={false} />
                   <RechartsTooltip contentStyle={tt.contentStyle} />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: 14 }} />
-                  <Bar dataKey="actual" name="Past Actual" fill={T.blue} barSize={24} radius={[4,4,0,0]} />
+                  <Bar dataKey="actual" name="Past Actual" fill={T.blue} barSize={24} radius={[4, 4, 0, 0]} />
                   <Line type="monotone" dataKey="projected" name="Projected Next Week" stroke={T.amber} strokeWidth={3} strokeDasharray="5 5" dot={{ r: 4, fill: T.amber, stroke: '#fff', strokeWidth: 2 }} />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -996,7 +994,7 @@ export default function Analytics() {
             </SectionTitle>
             <div style={{ display: 'flex', gap: 14, marginBottom: 16, flexWrap: 'wrap' }}>
               {[
-                { color: T.red,   label: 'High risk — reorder now' },
+                { color: T.red, label: 'High risk — reorder now' },
                 { color: T.amber, label: 'Watch — dropping steadily' },
                 { color: T.green, label: 'Safe — healthy stock' },
               ].map(l => (
@@ -1070,7 +1068,7 @@ export default function Analytics() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {(velocityData || []).slice(0, 6).map((v, i) => {
                   const isRisk = v.y > 5 && v.x < 10;
-                  const color  = isRisk ? T.red : v.y > 2 ? T.amber : T.green;
+                  const color = isRisk ? T.red : v.y > 2 ? T.amber : T.green;
                   return (
                     <div key={i}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>

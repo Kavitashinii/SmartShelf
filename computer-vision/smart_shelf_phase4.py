@@ -209,6 +209,7 @@ class SmartShelf:
         h, w, _ = frame.shape
 
         fgMask = self.backSub.apply(frame)
+        cv2.imshow("MOG2 Foreground Mask", fgMask) # Added for screenshot
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         results = self.hands.process(rgb_frame)
 

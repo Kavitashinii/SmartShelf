@@ -14,33 +14,32 @@ import Signup from './pages/Signup';
 import { logout, getCurrentUserFromStorage, clearAuthData } from './api/api';
 import './index.css';
 
-/* ─── Design tokens — EXACTLY matching Dashboard.jsx palette ─── */
+/* ─── Solid Premium Minimalist Theme (Darker Accents) ─── */
 const T = {
-  page:   '#eef2f5',           // soft cool gray background
-  card:   '#dae5ee',           // clean white for sidebar
-  text:   '#1a2634',           // deep slate for text
-  sub:    '#5b6e8c',           // muted blue-gray for secondary
-  border: '#e2e8f0',           // soft border
-  muted:  '#eef2f6',           // subtle background
+  pageBg: '#f8fafc',
+  sidebarBg: '#ffffff',
+  text:   '#0f172a',
+  sub:    '#475569',
+  border: '#e2e8f0',
+  muted:  '#f1f5f9',
   
-  // Accent colors from dashboard
-  green:  '#2b6e5c',
-  red:    '#b33a3a',
-  blue:   '#2c5f8a',
-  amber:  '#a4662a',
-  violet: '#5b4b8a',
+  green:  '#047857',
+  red:    '#b91c1c',
+  blue:   '#1d4ed8',
+  amber:  '#b45309',
+  violet: '#6d28d9',
 };
 
 /* ─── Global styles ─────────────────────────────────────────── */
 const GlobalStyles = () => (
   <style>{`
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body, #root {
       height: 100%;
-      background: ${T.page};
+      background: ${T.pageBg};
       font-family: 'Plus Jakarta Sans', sans-serif;
       color: ${T.text};
       -webkit-font-smoothing: antialiased;
@@ -67,7 +66,7 @@ const GlobalStyles = () => (
       border-radius: 10px;
       text-decoration: none;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
       color: ${T.sub};
       transition: all .2s ease;
       animation: slideIn .3s ease both;
@@ -77,15 +76,19 @@ const GlobalStyles = () => (
       color: ${T.text};
     }
     .nav-link.active {
-      background: ${T.text};
-      color: ${T.card};
-      font-weight: 600;
+      background: ${T.blue};
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(29, 78, 216, 0.25);
+    }
+    .nav-link.active span {
+      opacity: 1 !important;
     }
 
     /* Scrollbar styling */
-    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar { width: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: ${T.border}; borderRadius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; borderRadius: 99px; border: 2px solid ${T.pageBg}; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   `}</style>
 );
 
@@ -132,7 +135,7 @@ const Sidebar = ({ user, onLogout }) => {
   return (
     <aside style={{
       width: 260,
-      background: T.card,
+      background: T.sidebarBg,
       borderRight: `1px solid ${T.border}`,
       padding: '32px 20px 24px',
       display: 'flex',
@@ -140,6 +143,7 @@ const Sidebar = ({ user, onLogout }) => {
       position: 'fixed',
       height: '100vh',
       overflowY: 'auto',
+      zIndex: 10,
     }}>
 
       {/* Wordmark */}
@@ -154,12 +158,12 @@ const Sidebar = ({ user, onLogout }) => {
           SmartShelf
         </div>
         <div style={{ 
-          fontSize: 10, 
+          fontSize: 11, 
           color: T.sub, 
           letterSpacing: 1.2, 
           textTransform: 'uppercase', 
           marginTop: 4,
-          fontWeight: 600,
+          fontWeight: 700,
         }}>
           Inventory Platform
         </div>
@@ -167,7 +171,7 @@ const Sidebar = ({ user, onLogout }) => {
 
       {/* User card */}
       <div style={{
-        background: T.muted,
+        background: '#ffffff',
         border: `1px solid ${T.border}`,
         borderRadius: 12,
         padding: '12px 14px',
@@ -175,12 +179,13 @@ const Sidebar = ({ user, onLogout }) => {
         alignItems: 'center',
         gap: 12,
         marginBottom: 32,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
       }}>
         <div style={{
           width: 40, height: 40,
           borderRadius: '50%',
           background: T.text,
-          color: T.card,
+          color: '#ffffff',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontFamily: 'Plus Jakarta Sans, sans-serif',
           fontSize: 16, fontWeight: 700,
@@ -195,13 +200,13 @@ const Sidebar = ({ user, onLogout }) => {
           }}>
             {name()}
           </div>
-          <div style={{ fontSize: 11, color: T.sub, marginTop: 2, fontWeight: 500 }}>{role()}</div>
+          <div style={{ fontSize: 12, color: T.sub, marginTop: 2, fontWeight: 500 }}>{role()}</div>
         </div>
       </div>
 
       {/* Section label */}
       <div style={{
-        fontSize: 10, fontWeight: 700,
+        fontSize: 11, fontWeight: 700,
         color: T.sub, letterSpacing: 1.2,
         textTransform: 'uppercase',
         paddingLeft: 14,
@@ -226,7 +231,7 @@ const Sidebar = ({ user, onLogout }) => {
               background: 'currentColor',
               display: 'inline-block',
               flexShrink: 0,
-              opacity: 0.5,
+              opacity: 0.4,
             }} />
             {label}
           </NavLink>
@@ -243,40 +248,35 @@ const Sidebar = ({ user, onLogout }) => {
         style={{
           width: '100%',
           padding: '10px 14px',
-          background: 'transparent',
+          background: '#ffffff',
           border: `1px solid ${T.border}`,
           borderRadius: 10,
-          color: T.sub,
+          color: T.text,
           cursor: 'pointer',
           fontSize: 13, fontWeight: 600,
           fontFamily: 'Plus Jakarta Sans, sans-serif',
           display: 'flex', alignItems: 'center', gap: 8,
           transition: 'all .2s ease',
+          boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
         }}
         onMouseEnter={e => {
-          e.currentTarget.style.background = '#fdf0f0';
-          e.currentTarget.style.borderColor = '#f0d8d8';
+          e.currentTarget.style.background = '#fef2f2';
+          e.currentTarget.style.borderColor = '#fecaca';
           e.currentTarget.style.color = T.red;
         }}
         onMouseLeave={e => {
-          e.currentTarget.style.background = 'transparent';
+          e.currentTarget.style.background = '#ffffff';
           e.currentTarget.style.borderColor = T.border;
-          e.currentTarget.style.color = T.sub;
+          e.currentTarget.style.color = T.text;
         }}
       >
-        <span style={{ fontSize: 14 }}>→</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
         Sign out
       </button>
-
-      {/* Version */}
-      <div style={{
-        fontSize: 10, color: T.border,
-        textAlign: 'center', marginTop: 16,
-        fontFamily: 'JetBrains Mono, monospace',
-        letterSpacing: 1,
-      }}>
-        v1.0.0
-      </div>
     </aside>
   );
 };
@@ -287,7 +287,7 @@ const AppLoader = () => (
     <GlobalStyles />
     <div style={{
       display: 'flex', justifyContent: 'center', alignItems: 'center',
-      height: '100vh', background: T.page,
+      height: '100vh', background: T.pageBg,
     }}>
       <div style={{ textAlign: 'center', animation: 'fadeIn .4s ease' }}>
         <div style={{
@@ -300,12 +300,12 @@ const AppLoader = () => (
         </div>
         <div style={{
           width: 32, height: 32, margin: '0 auto',
-          border: `2px solid ${T.border}`,
-          borderTop: `2px solid ${T.text}`,
+          border: `3px solid ${T.border}`,
+          borderTop: `3px solid ${T.text}`,
           borderRadius: '50%',
           animation: 'spin 1s linear infinite',
         }} />
-        <p style={{ color: T.sub, fontSize: 13, marginTop: 16, fontWeight: 500 }}>Loading…</p>
+        <p style={{ color: T.sub, fontSize: 13, marginTop: 16, fontWeight: 600 }}>Loading…</p>
       </div>
     </div>
   </>
@@ -341,7 +341,7 @@ function App() {
           {/* Protected */}
           <Route path="/*" element={
             isAuthenticated ? (
-              <div style={{ display: 'flex', minHeight: '100vh', background: T.page }}>
+              <div style={{ display: 'flex', minHeight: '100vh', background: T.pageBg }}>
                 <Sidebar user={user} onLogout={() => { setIsAuthenticated(false); setUser(null); }} />
 
                 {/* Main content */}
@@ -350,15 +350,9 @@ function App() {
                   marginLeft: 260,
                   minHeight: '100vh',
                   overflowY: 'auto',
-                  background: T.page,
+                  background: T.pageBg,
                 }}>
-                  {/* Top rule */}
-                  <div style={{
-                    height: 3,
-                    background: `linear-gradient(90deg, ${T.blue}, transparent)`,
-                  }} />
-
-                  <div style={{ padding: '40px 40px 60px' }}>
+                  <div style={{ padding: '40px 48px 60px' }}>
                     <Routes>
                       <Route path="/"           element={<Dashboard />} />
                       <Route path="/inventory"  element={<Inventory />} />

@@ -2,19 +2,19 @@
 import { useEffect, useState } from 'react';
 import { getEvents } from '../api/api';
 
-/* ─── Design tokens (same as Alerts/Dashboard) ─── */
+/* ─── Premium Solid Minimalist Theme ─── */
 const T = {
-  page:   '#eef2f5',
   card:   '#ffffff',
-  text:   '#1a2634',
-  sub:    '#5b6e8c',
+  text:   '#0f172a',
+  sub:    '#475569',
   border: '#e2e8f0',
-  muted:  '#eef2f6',
-
-  green:  '#2b6e5c',
-  red:    '#b33a3a',
-  blue:   '#2c5f8a',
-  amber:  '#a4662a',
+  muted:  '#f1f5f9',
+  
+  green:  '#047857',
+  red:    '#b91c1c',
+  blue:   '#1d4ed8',
+  amber:  '#b45309',
+  violet: '#6d28d9',
 };
 
 // ─── Helpers ─────────────────────────────────────
@@ -52,11 +52,10 @@ const Badge = ({ type }) => {
 
   return (
     <span style={{
-      background: s.color + '15',
+      background: s.color + '10',
       color: s.color,
-      border: `1px solid ${s.color}33`,
       borderRadius: 6,
-      padding: '3px 10px',
+      padding: '4px 10px',
       fontSize: 11,
       fontWeight: 700,
       letterSpacing: 0.5,
@@ -70,16 +69,16 @@ const Badge = ({ type }) => {
 const EmptyState = () => (
   <div style={{
     textAlign: 'center',
-    padding: '48px 24px',
+    padding: '60px 24px',
     background: T.card,
     border: `1px solid ${T.border}`,
     borderRadius: 16,
   }}>
-    <div style={{ fontSize: 16, fontWeight: 600, color: T.text, marginBottom: 6 }}>
+    <div style={{ fontSize: 16, fontWeight: 700, color: T.text, marginBottom: 8 }}>
       No history available
     </div>
-    <div style={{ color: T.sub, fontSize: 13 }}>
-      Inventory events will appear here once activity is detected
+    <div style={{ color: T.sub, fontSize: 14, fontWeight: 500 }}>
+      Inventory events will appear here once activity is detected.
     </div>
   </div>
 );
@@ -110,16 +109,17 @@ export default function History() {
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
         <div style={{ textAlign: 'center' }}>
           <div style={{
-            border: `2px solid ${T.border}`,
-            borderTop: `2px solid ${T.blue}`,
+            border: `3px solid ${T.border}`,
+            borderTop: `3px solid ${T.blue}`,
             borderRadius: '50%',
             width: 32,
             height: 32,
             animation: 'spin 1s linear infinite',
-            margin: '0 auto 14px',
+            margin: '0 auto 16px',
           }} />
-          <p style={{ color: T.sub, fontSize: 13 }}>Loading history...</p>
+          <p style={{ color: T.sub, fontSize: 14, fontWeight: 500 }}>Loading history...</p>
         </div>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );
   }
@@ -128,18 +128,18 @@ export default function History() {
     <div>
 
       {/* Header */}
-      <div style={{ marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <div style={{ marginBottom: 32, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           <h1 style={{
-            fontSize: 26,
+            fontSize: 32,
             fontWeight: 800,
             color: T.text,
-            marginBottom: 6,
+            marginBottom: 8,
             letterSpacing: -0.5
           }}>
             Event History
           </h1>
-          <p style={{ color: T.sub, fontSize: 13 }}>
+          <p style={{ color: T.sub, fontSize: 14, fontWeight: 500 }}>
             Complete audit trail of inventory changes
           </p>
         </div>
@@ -149,15 +149,17 @@ export default function History() {
             value={filterDate} 
             onChange={(e) => setFilterDate(e.target.value)}
             style={{
-              padding: '8px 12px',
-              borderRadius: 8,
+              padding: '10px 16px',
+              borderRadius: 10,
               border: `1px solid ${T.border}`,
               background: T.card,
               color: T.text,
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 600,
               outline: 'none',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              fontFamily: 'Plus Jakarta Sans, sans-serif',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
             }}
           >
             <option value="all">All Dates</option>
@@ -177,18 +179,18 @@ export default function History() {
           border: `1px solid ${T.border}`,
           borderRadius: 16,
           overflow: 'hidden',
-          boxShadow: '0 1px 2px rgba(0,0,0,.04)',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 10px 15px -5px rgba(0,0,0,0.02)',
         }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
               <tr style={{ background: T.muted }}>
                 {['Product', 'Zone', 'Event Type', 'Stock Before', 'Stock After', 'Timestamp'].map(header => (
                   <th key={header} style={{
-                    padding: '14px 16px',
+                    padding: '16px 20px',
                     textAlign: 'left',
                     color: T.sub,
                     fontSize: 11,
-                    letterSpacing: 1.2,
+                    letterSpacing: 0.5,
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     borderBottom: `1px solid ${T.border}`,
@@ -210,40 +212,43 @@ export default function History() {
                   onMouseEnter={e => e.currentTarget.style.background = T.muted}
                   onMouseLeave={e => e.currentTarget.style.background = T.card}
                 >
-                  <td style={{ padding: '13px 16px', fontWeight: 600, color: T.text }}>
+                  <td style={{ padding: '16px 20px', fontWeight: 600, color: T.text, fontSize: 14 }}>
                     {event.details?.match(/^\[(.*?)\]/)?.[1] || event.products?.name || `Product #${event.product_id}`}
                   </td>
 
-                  <td style={{ padding: '13px 16px', color: T.sub, fontSize: 13 }}>
+                  <td style={{ padding: '16px 20px', color: T.sub, fontSize: 13, fontWeight: 500 }}>
                     {event.zone_id ? `Zone ${event.zone_id}` : '-'}
                   </td>
 
-                  <td style={{ padding: '13px 16px' }}>
+                  <td style={{ padding: '16px 20px' }}>
                     <Badge type={event.event_type} />
                   </td>
 
                   <td style={{
-                    padding: '13px 16px',
+                    padding: '16px 20px',
                     fontFamily: 'JetBrains Mono, monospace',
-                    color: T.sub
+                    color: T.sub,
+                    fontSize: 14
                   }}>
                     {event.stock_before}
                   </td>
 
                   <td style={{
-                    padding: '13px 16px',
+                    padding: '16px 20px',
                     fontFamily: 'JetBrains Mono, monospace',
                     color: T.text,
-                    fontWeight: 600
+                    fontWeight: 700,
+                    fontSize: 14
                   }}>
                     {event.stock_after}
                   </td>
 
                   <td style={{
-                    padding: '13px 16px',
+                    padding: '16px 20px',
                     color: T.sub,
                     fontSize: 12,
-                    fontFamily: 'JetBrains Mono, monospace'
+                    fontFamily: 'JetBrains Mono, monospace',
+                    fontWeight: 500
                   }}>
                     {parseDate(event.timestamp).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur' })}
                   </td>
@@ -254,11 +259,12 @@ export default function History() {
 
           {/* Footer */}
           <div style={{
-            padding: '12px 16px',
+            padding: '16px 20px',
             borderTop: `1px solid ${T.border}`,
-            background: T.muted,
-            fontSize: 12,
+            background: T.card,
+            fontSize: 13,
             color: T.sub,
+            fontWeight: 500
           }}>
             Showing <strong style={{ color: T.text }}>{displayedEvents.length}</strong> event{displayedEvents.length !== 1 ? 's' : ''}
           </div>

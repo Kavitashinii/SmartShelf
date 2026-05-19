@@ -6,18 +6,18 @@ import { getUsers, deleteUser, updateProfile } from '../api/api';
    DESIGN TOKENS (Matching Dashboard)
 ───────────────────────────────────────── */
 const T = {
-  page:    '#f4f6f9',
-  card:    '#ffffff',
-  text:    '#111827',
-  sub:     '#6b7280',
-  border:  '#e5e7eb',
-  muted:   '#f9fafb',
-  hover:   '#f3f4f6',
-  blue:    '#1d4ed8',
-  blueSoft:'#eff6ff',
-  green:   '#15803d',
-  red:     '#b91c1c',
-  amber:   '#b45309',
+  card:   '#ffffff',
+  text:   '#0f172a',
+  sub:    '#475569',
+  border: '#e2e8f0',
+  muted:  '#f1f5f9',
+  hover:  '#f8fafc',
+  blue:   '#1d4ed8',
+  blueSoft: '#1d4ed815',
+  green:  '#047857',
+  red:    '#b91c1c',
+  redSoft: '#b91c1c15',
+  amber:  '#b45309',
 };
 
 const Card = ({ children, style = {}, className = "" }) => (
